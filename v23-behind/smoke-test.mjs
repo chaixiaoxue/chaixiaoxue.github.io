@@ -1,11 +1,12 @@
-/* Node DOM-stub smoke test for the v23 behind prototype (round 2 fixes).
+/* Node DOM-stub smoke test for the v23 behind prototype (round 3 fixes).
  *
  * Drives the FULL game through a stubbed DOM + stubbed Audio (manual
  * 'ended' so the test can pause mid-sentence and assert state):
  *  - peek positions for all 4 rounds match peekGeometry() (landscape)
  *  - numeric peek verification for all 4 rounds x {landscape 16%, portrait 21%}
- *    using the REAL peekGeometry from game.js: both bits visible, both
- *    centres inside the trunk, both inside the stage
+ *    using the REAL peekGeometry from game.js: BOTH ears visible left of
+ *    the trunk, tail-tip at mid-trunk height right of the trunk, tip
+ *    bottom edge above the (shrunk) subtitle bar in both orientations
  *  - cat stays hidden (peek) through disc + word, hops out only at praise
  *  - star lands synchronously at the discovery moment (not at praise)
  *  - star count 4/4 at the end; one glowing target at a time
@@ -325,34 +326,47 @@ await sleep(60);
 check(catOut(), 'second run: cat hops out only at praise');
 
 /* ================= numeric peek verification: all rounds x orientations ================= */
+/* Bar-top estimates (conservative, from the shrunk subtitle CSS):
+   landscape (cw 16): worst ~12.4% of stage height at a 667px-wide viewport
+   -> use 13.0. Portrait (cw 21, single-line compact bar): worst ~11.5%
+   at a 390px-wide stage -> use 12.0. The tail-tip's bottom edge (tailCY)
+   must sit above these in every round. */
+const BAR_TOP = { 16: 13.0, 21: 12.0 };
 console.log('\n=== numeric peek verification (real peekGeometry) ===');
 console.log('trunk: x 329-537 of 860, junction row 700 of 900; stage 16:9');
-console.log('ears clip vx 0.28-0.72 (centre 0.50), vy 0-0.25; tail clip vx 0.78-1.00 (centre 0.89), vy 0.44-0.66');
+console.log('ears clip vx 0.25-0.75 (left ear 0.28-0.45, right ear 0.55-0.72), vy 0-0.25;');
+console.log('tail clip vx 0.78-1.00 (centre 0.89), vy 0.44-0.66; tail tip at vx 0.83, vy 0.51');
 for (const cw of [16, 21]) {
   const ch = cw * 16 / 9;
-  console.log(`\n-- cat width ${cw}% (${cw === 16 ? 'landscape' : 'portrait'}) cat height ${ch.toFixed(2)}% --`);
+  const barTop = BAR_TOP[cw];
+  console.log(`\n-- cat width ${cw}% (${cw === 16 ? 'landscape' : 'portrait'}) cat height ${ch.toFixed(2)}% bar-top ${barTop}% --`);
   for (let r = 0; r < 4; r++) {
     const tree = T.ROUNDS[r].tree;
     const g = T.peekGeometry(tree, cw);
-    // visible ears = clip part left of the trunk's left edge
-    const earsVisX0 = g.ears.cx - 0.22 * cw, earsVisX1 = g.trunkL;
-    const earsVisY0 = g.ears.cy - 0.125 * ch, earsVisY1 = g.ears.cy + 0.125 * ch;
-    // visible tail = clip part right of the trunk's right edge
-    const tailVisX0 = g.trunkR, tailVisX1 = g.tail.cx + 0.11 * cw;
-    const tailVisY0 = g.tail.cy - 0.11 * ch, tailVisY1 = g.tail.cy + 0.11 * ch;
-    console.log(`r${r + 1} tree L${tree.left} B${tree.bottom} W${tree.width} | trunk [${g.trunkL.toFixed(2)}, ${g.trunkR.toFixed(2)}] junctionY ${g.junctionY.toFixed(2)}`);
-    console.log(`    ears el left ${g.ears.left.toFixed(2)} bottom ${g.ears.bottom.toFixed(2)} | centre (${g.ears.cx.toFixed(2)}, ${g.ears.cy.toFixed(2)}) | visible X [${earsVisX0.toFixed(2)}, ${earsVisX1.toFixed(2)}] w=${(earsVisX1 - earsVisX0).toFixed(2)} Y [${earsVisY0.toFixed(2)}, ${earsVisY1.toFixed(2)}]`);
-    console.log(`    tail el left ${g.tail.left.toFixed(2)} bottom ${g.tail.bottom.toFixed(2)} | centre (${g.tail.cx.toFixed(2)}, ${g.tail.cy.toFixed(2)}) | visible X [${tailVisX0.toFixed(2)}, ${tailVisX1.toFixed(2)}] w=${(tailVisX1 - tailVisX0).toFixed(2)} Y [${tailVisY0.toFixed(2)}, ${tailVisY1.toFixed(2)}]`);
-    check(earsVisX1 - earsVisX0 > 0.5, `r${r + 1} cw${cw}: ear visibly pokes out left of trunk (${(earsVisX1 - earsVisX0).toFixed(2)}% wide)`);
-    check(tailVisX1 - tailVisX0 > 0.5, `r${r + 1} cw${cw}: tail-tip visibly pokes out right of trunk (${(tailVisX1 - tailVisX0).toFixed(2)}% wide)`);
-    check(g.ears.cx > g.trunkL && g.ears.cx < g.trunkR, `r${r + 1} cw${cw}: ears centre inside trunk`);
-    check(g.tail.cx > g.trunkL && g.tail.cx < g.trunkR, `r${r + 1} cw${cw}: tail centre inside trunk`);
+    const earsL = g.ears.left, tailL = g.tail.left;
+    // ears: whole clip (vx 0.25-0.75) left of the trunk; right edge just inside trunkL
+    const earsClipR = earsL + 0.75 * cw, earsClipL = earsL + 0.25 * cw;
+    const earL0 = earsL + 0.28 * cw, earL1 = earsL + 0.45 * cw; // left ear
+    const earR0 = earsL + 0.55 * cw, earR1 = earsL + 0.72 * cw; // right ear
+    // tail: tip point (vx 0.83, vy 0.51) and clip right of the trunk
+    const tipX = tailL + 0.83 * cw, tipY = g.tail.cy + 0.04 * ch;
+    const tailVisX0 = g.trunkR, tailVisX1 = tailL + 1.00 * cw;
+    console.log(`r${r + 1} tree L${tree.left} B${tree.bottom} W${tree.width} | trunk [${g.trunkL.toFixed(2)}, ${g.trunkR.toFixed(2)}] junctionY ${g.junctionY.toFixed(2)} midTrunk ${g.midTrunkY.toFixed(2)}`);
+    console.log(`    ears clip X [${earsClipL.toFixed(2)}, ${earsClipR.toFixed(2)}] | left ear [${earL0.toFixed(2)}, ${earL1.toFixed(2)}] right ear [${earR0.toFixed(2)}, ${earR1.toFixed(2)}] (trunkL ${g.trunkL.toFixed(2)})`);
+    console.log(`    tail tip (${tipX.toFixed(2)}, ${tipY.toFixed(2)}) | tip bottom (tailCY) ${g.tail.cy.toFixed(2)} | visible tail X [${tailVisX0.toFixed(2)}, ${tailVisX1.toFixed(2)}] w=${(tailVisX1 - tailVisX0).toFixed(2)}`);
+    check(approx(earsClipR, g.trunkL + 0.3, 0.05), `r${r + 1} cw${cw}: ears-clip right edge just inside trunkL (${earsClipR.toFixed(2)} vs ${g.trunkL.toFixed(2)})`);
+    check(earL1 < g.trunkL && earR1 < g.trunkL, `r${r + 1} cw${cw}: BOTH ears fully left of trunk (L ${earL0.toFixed(1)}-${earL1.toFixed(1)}, R ${earR0.toFixed(1)}-${earR1.toFixed(1)})`);
+    check(g.trunkL - earsClipL > 2, `r${r + 1} cw${cw}: whole ears clip visibly pokes out (${(g.trunkL - earsClipL).toFixed(2)}% wide)`);
     check(g.ears.cy < g.junctionY && g.ears.cy > tree.bottom, `r${r + 1} cw${cw}: ears just below canopy-trunk junction`);
-    check(g.tail.cy >= tree.bottom && g.tail.cy <= tree.bottom + 4, `r${r + 1} cw${cw}: tail-tip near ground at trunk bottom`);
-    check(earsVisX0 >= 0 && earsVisX1 <= 100 && earsVisY0 >= 0 && earsVisY1 <= 100,
-      `r${r + 1} cw${cw}: visible ears inside stage`);
-    check(tailVisX0 >= 0 && tailVisX1 <= 100 && tailVisY0 >= 0 && tailVisY1 <= 100,
-      `r${r + 1} cw${cw}: visible tail-tip inside stage`);
+    check(approx(g.tail.cy, g.midTrunkY, 0.01), `r${r + 1} cw${cw}: tail-tip at mid-trunk height (${g.tail.cy.toFixed(2)})`);
+    check(tipX > g.trunkR, `r${r + 1} cw${cw}: tail tip pokes out right of trunk (tipX ${tipX.toFixed(2)} > trunkR ${g.trunkR.toFixed(2)})`);
+    check(tipY < g.junctionY, `r${r + 1} cw${cw}: tail tip below the junction (in the trunk zone, tipY ${tipY.toFixed(2)})`);
+    check(tailVisX1 - tailVisX0 > 1.5, `r${r + 1} cw${cw}: tail-tip visibly wide right of trunk (${(tailVisX1 - tailVisX0).toFixed(2)}%)`);
+    check(g.tail.cy > barTop, `r${r + 1} cw${cw}: tail-tip bottom edge above subtitle bar (${g.tail.cy.toFixed(2)} > ${barTop})`);
+    check(earsL >= 0 && earsL + cw <= 100 && tailL >= 0 && tailL + cw <= 100,
+      `r${r + 1} cw${cw}: peek elements inside stage`);
+    check(g.ears.cy - 0.125 * ch >= 0 && tipY >= 0 && tipY <= 100,
+      `r${r + 1} cw${cw}: peek bits vertically inside stage`);
   }
 }
 

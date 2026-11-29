@@ -43,7 +43,7 @@ const ZH = {
    round 2's big centre tree (left 46-72). --- */
 const ROUNDS = [
   { type: 'find', tree: { left: 20, bottom: 10, width: 22 }, catStart: { left: 62, bottom: 10 } },
-  { type: 'find', tree: { left: 46, bottom: 6,  width: 26 }, catStart: { left: 18, bottom: 10 } },
+  { type: 'find', tree: { left: 46, bottom: 9,  width: 26 }, catStart: { left: 18, bottom: 10 } },
   { type: 'find', tree: { left: 70, bottom: 12, width: 20 }, catStart: { left: 30, bottom: 10 } },
   { type: 'drag', tree: { left: 34, bottom: 10, width: 22 }, catStart: { left: 68, bottom: 10 } },
 ];
@@ -192,37 +192,46 @@ const STAGE_AR = 16 / 9;
 /* Pure geometry for the peek bits (testable, no DOM): given a tree config
    and the cat's width (% of stage width), return both peek elements'
    positions plus the trunk they hide behind.
-   - ears: centre just inside the trunk's LEFT edge (trunkL + 1.2), just
-     below the canopy-trunk junction (top of the ears 1.5% below it).
-     The ears clip is the top quarter of the cat (vy 0-0.25, centre
-     vy 0.125) and spans vx 0.28-0.72 (centre vx 0.50).
-   - tail-tip: centre just inside the trunk's RIGHT edge (trunkR - 0.3),
-     near the ground (centre 2% above the tree's bottom). The tail clip
-     is vx 0.78-1.0, vy 0.44-0.66 (centre vx 0.89, vy 0.55).
-   Each bit's CENTRE sits inside the trunk silhouette; only its outer part
-   pokes out past the trunk's side — that is what reads as "behind the
-   trunk" instead of floating in air. */
+   - ears: the WHOLE ears clip (vx 0.25-0.75, centre vx 0.50) pokes out to
+     the LEFT of the trunk. Its RIGHT edge sits just inside the trunk's
+     left edge (trunkL + 0.3), so BOTH ears + head-top are visible. The
+     old placement centred the clip ON the trunk's edge, so only the
+     left ear showed. Vertical: just below the canopy-trunk junction
+     (band top 1.5% below it). The ears clip is the top quarter of the
+     cat (vy 0-0.25, centre vy 0.125) and spans vx 0.28-0.72 for the
+     ears themselves (left ear vx 0.28-0.45, right ear vx 0.55-0.72).
+   - tail-tip: pokes out past the trunk's RIGHT edge (centre just outside
+     it, trunkR + 1.7, so the tip at vx 0.83 is clearly visible) and is
+     raised to MID-TRUNK height — clearly above the subtitle bar, never
+     at ground level where the bar covers the trunk's base. The tail clip
+     is vx 0.78-1.00, vy 0.44-0.66 (centre vx 0.89, vy 0.55); the tip
+     itself is at vx 0.83, vy 0.51, i.e. 0.06*cw left and 0.04*ch above
+     the clip centre. The tip feature's bottom edge sits at the clip
+     centre height (tailCY), so tailCY itself must clear the bar.
+   Each bit reads as "behind the trunk" because it emerges from behind
+   the trunk's silhouette: its inner edge is occluded by the trunk. */
 function peekGeometry(tree, cw) {
   const ch = cw * STAGE_AR;                    // cat height, % of stage height
   const th = tree.width * (900 / 860) * STAGE_AR; // tree height, % of stage height
   const trunkL = tree.left + TRUNK_L * tree.width;
   const trunkR = tree.left + TRUNK_R * tree.width;
   const junctionY = tree.bottom + (1 - TRUNK_TOP) * th; // canopy-trunk junction, % from bottom
-  const earsCX = trunkL + 1.2;
+  const midTrunkY = tree.bottom + (1 - TRUNK_TOP) * th / 2; // mid-trunk, % from bottom
+  const earsCX = trunkL + 0.3 - 0.25 * cw;   // ears-clip right edge just inside trunkL
   const earsCY = junctionY - 1.5 - 0.125 * ch;
-  const tailCX = trunkR - 0.3;
-  const tailCY = tree.bottom + 2.0;
+  const tailCX = trunkR + 1.7;               // tail-clip centre just outside trunkR
+  const tailCY = midTrunkY;
   return {
-    trunkL, trunkR, junctionY,
+    trunkL, trunkR, junctionY, midTrunkY,
     ears: { left: earsCX - 0.50 * cw, bottom: earsCY - 0.875 * ch, cx: earsCX, cy: earsCY },
     tail: { left: tailCX - 0.89 * cw, bottom: tailCY - 0.45 * ch, cx: tailCX, cy: tailCY },
   };
 }
 /* The hidden cat: the full cat fades out and only two clipped bits remain —
-   ears peeking from the LEFT side of the trunk, tail-tip from the RIGHT
-   side, both just below/above the trunk's ends. The tree (z 6) sits above
-   the bits (z 5), so the trunk occludes everything except the parts
-   poking out past its sides. */
+   the whole ears clip poking out to the LEFT of the trunk (both ears +
+   head-top, just below the canopy) and the tail-tip poking out to the
+   RIGHT of the trunk at mid-trunk height. The tree (z 6) sits above the
+   bits (z 5), so each bit emerges from behind the trunk's silhouette. */
 function showPeek(tree) {
   const g = peekGeometry(tree, catWPct());
   peekEarsEl.style.left = g.ears.left + '%';

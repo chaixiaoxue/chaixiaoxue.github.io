@@ -174,20 +174,21 @@ body {
 #parentZone .lpRing::after { content: ''; width: 62%; height: 62%; border-radius: 50%; background: rgba(255,255,255,.9); }
 #parentZone.pressing .lpRing { opacity: 1; }
 
-/* subtitle bar */
+/* subtitle bar — kept SHORT on purpose: the trunk's base sits behind it,
+   so a tall bar would swallow the tail-tip. Two compact lines only. */
 #subtitle {
-  position: absolute; z-index: 9; left: 50%; bottom: 2.5%;
+  position: absolute; z-index: 9; left: 50%; bottom: 1.5%;
   transform: translateX(-50%);
-  width: min(76%, 900px); min-height: 64px;
+  width: min(76%, 900px); min-height: 40px;
   background: rgba(255,255,255,.93); border-radius: 22px;
-  padding: 10px 22px 8px; text-align: center;
+  padding: 5px 16px 4px; text-align: center;
   box-shadow: 0 4px 16px rgba(60,60,20,.25);
 }
-#line-en { font-size: clamp(20px, 3.4vw, 36px); font-weight: 700; color: #4a3226; line-height: 1.25; }
+#line-en { font-size: clamp(16px, 2.6vw, 28px); font-weight: 700; color: #4a3226; line-height: 1.2; }
 #line-en .w { opacity: .35; transition: opacity .15s ease, color .15s ease; padding: 0 .06em; border-radius: .2em; }
 #line-en .w.on { opacity: 1; color: #e65100; background: #fff3d6; }
 #line-en .w.kw { color: #d81b60; }
-#line-zh { font-size: clamp(13px, 1.9vw, 19px); color: #8d7b68; margin-top: 2px; }
+#line-zh { font-size: clamp(10px, 1.5vw, 15px); color: #8d7b68; margin-top: 1px; }
 
 /* overlays */
 #startOverlay, #celebrateOverlay {
@@ -281,9 +282,14 @@ body {
   100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 300deg)); opacity: 0; }
 }
 
-/* portrait phones: keep the 16:9 stage, it letterboxes — still fully playable */
+/* portrait phones: keep the 16:9 stage, it letterboxes — still fully playable.
+   The stage is short here, so the subtitle shrinks to ONE compact line
+   (Chinese hidden — the English + audio carry it) so it cannot cover the
+   trunk, where the tail-tip peeks out. */
 @media (max-aspect-ratio: 1/1) {
-  #subtitle { width: 92%; }
+  #subtitle { width: 92%; padding: 4px 12px 3px; bottom: 1%; min-height: 0; }
+  #line-en { font-size: clamp(13px, 3.4vw, 18px); }
+  #line-zh { display: none; }
   #princess { width: 20%; }
   #cat { width: 21%; }
   .peekBit { width: 21%; }
