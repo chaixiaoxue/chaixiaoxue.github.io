@@ -18,6 +18,12 @@
   <!-- the cat (z below tree so it can hide behind it) -->
   <div id="cat"><svg viewBox="0 0 200 200" aria-label="little cat"><use href="#catArt"/></svg></div>
 
+  <!-- peek bits: when the cat hides, ONLY these show — ears at the tree's
+       left edge, tail-tip at the right edge. The full cat is clipped away,
+       so its body can never be seen sitting beside the tree. -->
+  <div id="peekEars" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
+  <div id="peekTail" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
+
   <!-- the tree (z above cat) -->
   <div id="tree"><img src="images/tree.png" alt="" draggable="false"></div>
 
@@ -31,19 +37,18 @@
 
   <div id="stars"><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span></div>
 
-  <div id="topLeft">
-    <button id="replayBtn" class="roundBtn" aria-label="replay">
-      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8a4 4 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18.5 5.5a8 8 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    </button>
-    <button id="gearBtn" class="roundBtn" aria-label="parent settings">
-      <svg viewBox="0 0 24 24"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5z" fill="currentColor"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95a7 7 0 0 0-2.42-1.4L13.7 2.6h-3.4l-.38 2.54a7 7 0 0 0-2.42 1.4l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.42 1.4l.38 2.54h3.4l.38-2.54a7 7 0 0 0 2.42-1.4l2.36.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4z" fill="currentColor"/></svg>
-    </button>
-  </div>
+  <!-- parent settings: no visible icon (a child must not tap it by accident).
+       Long-press this corner for 3 seconds; a faint ring fills while holding. -->
+  <div id="parentZone" aria-label="parent settings, long press 3 seconds"><div class="lpRing"></div></div>
 
   <div id="subtitle">
     <div id="line-en"></div>
     <div id="line-zh"></div>
   </div>
+
+  <!-- discovery banner: the teaching sentence, held on screen through the
+       whole celebration so the picture and the words match -->
+  <div id="discoverBanner"><span class="db-en">The cat is <b>behind</b> the tree!</span><span class="db-zh">小猫在树后面！</span></div>
 
   <div id="startOverlay">
     <div class="startCard">
@@ -74,6 +79,7 @@
     <div class="ppTitle">家长设置</div>
     <div class="ppRow">今晚练的词：<b>behind · 后面</b></div>
     <div class="ppRow"><button id="voiceToggle">声音：开</button></div>
+    <div class="ppRow"><button id="replayLineBtn">重播当前句子</button></div>
     <div class="ppRow"><button id="restartBtn">从头再玩</button></div>
     <button id="ppClose">关闭</button>
   </div>
@@ -84,6 +90,9 @@
 <!-- ======== character art (hand-drawn SVG, same style: bright, round, smiling) ======== -->
 <svg width="0" height="0" style="position:absolute">
 <defs>
+<!-- hidden-state clips: ears (+ head top) and tail-tip only -->
+<clipPath id="catEarsClip"><rect x="50" y="0" width="100" height="50"/></clipPath>
+<clipPath id="catTailClip"><rect x="156" y="88" width="44" height="44"/></clipPath>
 <symbol id="catArt" viewBox="0 0 200 200">
   <!-- tail -->
   <path d="M146 158 C176 150 186 118 166 102" fill="none" stroke="#f2994a" stroke-width="15" stroke-linecap="round">

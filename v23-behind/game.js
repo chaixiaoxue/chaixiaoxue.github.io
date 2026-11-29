@@ -8,7 +8,9 @@ const $ = s => document.querySelector(s);
 const stage = $('#stage'), treeEl = $('#tree'), catEl = $('#cat'),
       princessEl = $('#princess'), hintArrow = $('#hintArrow'),
       lineEn = $('#line-en'), lineZh = $('#line-zh'),
-      burstBox = $('#burst'), starsEl = $('#stars');
+      burstBox = $('#burst'), starsEl = $('#stars'),
+      peekEarsEl = $('#peekEars'), peekTailEl = $('#peekTail'),
+      bannerEl = $('#discoverBanner');
 
 /* --- dialogue lines: file, duration (from manifest), words, keyword effects --- */
 const LINES = {
@@ -34,14 +36,15 @@ const ZH = {
   tryagain: '再试一次', finish: '都找到啦！', helpme: '帮帮公主',
 };
 
-/* --- rounds: tree spot + cat start spot (%, stage coords) --- */
+/* --- rounds: tree spot + cat start spot (%, stage coords).
+   Tree spots are clearly different places — pond side / flower side /
+   house side / open middle — a real (gentle) difficulty gradient. --- */
 const ROUNDS = [
-  { type: 'find', tree: { left: 24, bottom: 8,  width: 24 }, catStart: { left: 58, bottom: 10 } },
-  { type: 'find', tree: { left: 46, bottom: 10, width: 22 }, catStart: { left: 24, bottom: 10 } },
-  { type: 'find', tree: { left: 68, bottom: 8,  width: 24 }, catStart: { left: 40, bottom: 10 } },
-  { type: 'drag', tree: { left: 30, bottom: 10, width: 22 }, catStart: { left: 62, bottom: 10 } },
+  { type: 'find', tree: { left: 20, bottom: 10, width: 22 }, catStart: { left: 62, bottom: 10 } },
+  { type: 'find', tree: { left: 46, bottom: 6,  width: 26 }, catStart: { left: 18, bottom: 10 } },
+  { type: 'find', tree: { left: 62, bottom: 8,  width: 22 }, catStart: { left: 30, bottom: 10 } },
+  { type: 'drag', tree: { left: 34, bottom: 10, width: 22 }, catStart: { left: 68, bottom: 10 } },
 ];
-const CAT_W = 13; // cat width in % of stage width
 
 let voiceOn = true;
 let phase = 'start';
@@ -157,16 +160,39 @@ function setCat(left, bottom) {
   catEl.style.bottom = bottom + '%';
   catEl.style.top = 'auto';
 }
-function hidePos(tree) {
-  // cat peeks out from the tree edge with the most room; ~40% behind the canopy
-  const peekRight = (tree.left + tree.width) < 88;
-  const left = peekRight ? tree.left + tree.width - CAT_W * 0.4 : tree.left - CAT_W * 0.6;
-  return { left: Math.round(left * 10) / 10, bottom: tree.bottom + 1, side: peekRight ? 'right' : 'left' };
+/* cat width in % of stage width, measured live so the portrait override
+   (21% vs 16%) is honoured by the hide/found maths too */
+function catWPct() { return catEl.offsetWidth / stageRect().width * 100; }
+function hideCenterPos(tree) {
+  // centre of the cat on the centre of the tree: the canopy + trunk
+  // occlude the body while it slides in; the peek bits take over next
+  const cw = catWPct();
+  return { left: Math.round((tree.left + tree.width / 2 - cw / 2) * 10) / 10, bottom: tree.bottom + 1 };
 }
 function foundPos(tree) {
   // jump out in front of the tree, on the side away from the princess
-  const left = tree.left < 40 ? tree.left + tree.width + 2 : tree.left - CAT_W - 3;
+  const cw = catWPct();
+  const left = tree.left < 40 ? tree.left + tree.width + 2 : tree.left - cw - 3;
   return { left: Math.round(left * 10) / 10, bottom: tree.bottom + 1 };
+}
+/* The hidden cat: the full cat fades out and only two clipped bits remain —
+   ears straddling the tree's left edge, tail-tip straddling the right edge.
+   The tree (z 6) sits above the bits (z 5), so the canopy occludes
+   everything except the parts poking out past its edges. */
+function showPeek(tree) {
+  const cw = catWPct();
+  peekEarsEl.style.left = (tree.left + tree.width * 0.02 - cw * 0.5) + '%';
+  peekEarsEl.style.bottom = (tree.bottom + 1) + '%';
+  peekTailEl.style.left = (tree.left + tree.width * 0.98 - cw * 0.88) + '%';
+  peekTailEl.style.bottom = (tree.bottom + 1) + '%';
+  peekEarsEl.classList.add('show');
+  peekTailEl.classList.add('show');
+  catEl.classList.add('gone');
+}
+function hidePeek() {
+  peekEarsEl.classList.remove('show');
+  peekTailEl.classList.remove('show');
+  catEl.classList.remove('gone');
 }
 function stageRect() { return stage.getBoundingClientRect(); }
 function positionHintArrow() {
@@ -178,9 +204,10 @@ function positionHintArrow() {
 /* ================= stars & celebration ================= */
 function awardStar(i) {
   const slot = starsEl.children[i];
-  if (slot) slot.classList.add('earned');
+  if (slot) { slot.classList.add('earned'); slot.textContent = '★'; } // filled gold, not outline
   stars = i + 1;
 }
+/* small star burst (word highlights + praise) */
 function burstStars() {
   const s = stageRect(), c = catEl.getBoundingClientRect();
   const cx = (c.left - s.left + c.width / 2) / s.width * 100;
@@ -198,6 +225,40 @@ function burstStars() {
     setTimeout(() => el.remove(), 900);
   }
 }
+/* big discovery burst: gold stars flying out + coloured confetti falling */
+function celebrateBurst() {
+  const s = stageRect(), c = catEl.getBoundingClientRect();
+  const cx = (c.left - s.left + c.width / 2) / s.width * 100;
+  const cy = (c.top - s.top + c.height / 2) / s.height * 100;
+  for (let i = 0; i < 10; i++) {
+    const el = document.createElement('div');
+    el.className = 'burstStar';
+    el.textContent = '★';
+    el.style.left = cx + '%';
+    el.style.top = cy + '%';
+    const ang = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 60 + Math.random() * 60;
+    el.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    el.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+    burstBox.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+  const colors = ['#ff5a5a', '#ffb300', '#4caf50', '#2196f3', '#9b5de5', '#ff5a8a'];
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = (cx + (Math.random() * 10 - 5)) + '%';
+    el.style.top = cy + '%';
+    el.style.background = colors[i % colors.length];
+    el.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    el.style.setProperty('--dy', (70 + Math.random() * 110) + 'px');
+    el.style.setProperty('--rot', (Math.random() * 360) + 'deg');
+    burstBox.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+}
+function showDiscoverBanner() { bannerEl.classList.add('show'); }
+function hideDiscoverBanner() { bannerEl.classList.remove('show'); }
 
 /* ================= idle prompt (5s, gentle) ================= */
 function startIdle() {
@@ -252,6 +313,10 @@ function onWrongTap(zone) {
 }
 treeEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (phase === 'find') onFoundTap(); });
 catEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (phase === 'find') onFoundTap(); });
+// tapping the peeking ears / tail-tip counts as finding the cat too
+[peekEarsEl, peekTailEl].forEach(el =>
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); if (phase === 'find') onFoundTap(); })
+);
 document.querySelectorAll('.zone').forEach(z =>
   z.addEventListener('pointerdown', e => { e.stopPropagation(); onWrongTap(z); })
 );
@@ -316,9 +381,8 @@ catEl.addEventListener('pointerup', e => {
   if (inside && phase === 'drag' && dragResolve) {
     const res = dragResolve; dragResolve = null;
     stopIdle(); hintArrow.classList.remove('show');
-    const hp = hidePos(ROUNDS[round].tree);
-    setCat(hp.left, hp.bottom);
-    catEl.classList.add('peek');
+    catEl.classList.remove('glow');
+    showPeek(ROUNDS[round].tree); // snap behind the tree: ears + tail-tip only
     res();
   } else {
     // gentle slide back — no failure sound, just try again
@@ -334,20 +398,39 @@ catEl.addEventListener('pointerup', e => {
 });
 
 /* ================= found / celebrate ================= */
-async function onFound(myRun) {
+async function onFound(myRun, opts = {}) {
   const alive = () => myRun === activeRun;
   phase = 'found';
+  treeEl.classList.remove('glow');
+  catEl.classList.remove('glow');
+  if (!opts.stayHidden) {
+    // find rounds: the cat hops out in front of the tree, "there you are!"
+    const fp = foundPos(ROUNDS[round].tree);
+    setCat(fp.left, fp.bottom);
+    hidePeek();
+    catEl.classList.add('happy');
+  }
+  // the discovery moment: ding + stars + confetti + the sentence banner,
+  // all at once — the instant reward the child test demands
   ding();
-  const fp = foundPos(ROUNDS[round].tree);
-  setCat(fp.left, fp.bottom);
-  catEl.classList.remove('peek');
-  catEl.classList.add('happy');
+  celebrateBurst();
+  showDiscoverBanner();
   await playLine('disc'); if (!alive()) return;
   await playLine('word'); if (!alive()) return;
-  awardStar(round); burstStars(); // star lands the instant praise starts
+  if (opts.stayHidden) {
+    // drag round: the cat stayed behind the tree while the discovery
+    // sentence played (picture matches the words); it hops out for praise
+    const fp = foundPos(ROUNDS[round].tree);
+    setCat(fp.left, fp.bottom);
+    hidePeek();
+    catEl.classList.add('happy');
+    burstStars();
+  }
+  awardStar(round); // star lands the instant praise starts
   await playLine('praise'); if (!alive()) return;
   catEl.classList.remove('happy');
-  await sleep(500);
+  await sleep(1200); // hold the celebration a beat longer
+  hideDiscoverBanner();
 }
 
 function showCelebrate() {
@@ -360,9 +443,12 @@ function setupRound(r) {
   const cfg = ROUNDS[r];
   setTree(cfg.tree);
   setCat(cfg.catStart.left, cfg.catStart.bottom);
-  catEl.classList.remove('peek', 'happy');
+  hidePeek();
+  catEl.classList.remove('happy');
   treeEl.classList.remove('glow');
+  catEl.classList.remove('glow');
   hintArrow.classList.remove('show');
+  hideDiscoverBanner();
 }
 
 async function runGame() {
@@ -379,15 +465,18 @@ async function runGame() {
     await playLine('invite'); if (!alive()) return;
     if (cfg.type === 'find') {
       await playLine('hide'); if (!alive()) return;
-      catEl.classList.add('peek');
-      const hp = hidePos(cfg.tree);
-      setCat(hp.left, hp.bottom); // cat runs behind the tree
-      await sleep(1100); if (!alive()) return;
+      // cat runs behind the tree, then only ears + tail-tip peek out
+      const hp = hideCenterPos(cfg.tree);
+      setCat(hp.left, hp.bottom);
+      await sleep(900); if (!alive()) return;
+      showPeek(cfg.tree);
+      await sleep(400); if (!alive()) return;
       princessEl.classList.add('counting');
       await playLine('count'); if (!alive()) return;
       await playLine('where'); if (!alive()) return;
       princessEl.classList.remove('counting');
       phase = 'find';
+      treeEl.classList.add('glow'); // the one glowing target: the hiding spot
       startIdle();
       await waitForFind(); if (!alive()) return;
       await onFound(myRun); if (!alive()) return;
@@ -398,10 +487,11 @@ async function runGame() {
       showDragInstruction();
       positionHintArrow(); hintArrow.classList.add('show');
       phase = 'drag';
+      catEl.classList.add('glow'); // the one glowing target: the cat to drag
       startIdle();
       await waitForDrag(); if (!alive()) return;
       hintArrow.classList.remove('show');
-      await onFound(myRun); if (!alive()) return;
+      await onFound(myRun, { stayHidden: true }); if (!alive()) return;
     }
   }
   if (!alive()) return;
@@ -417,10 +507,13 @@ function beginNewRun() {
   stopIdle(); stopAudio();
   hintArrow.classList.remove('show');
   princessEl.classList.remove('counting');
-  catEl.classList.remove('peek', 'happy', 'dragging');
+  hidePeek();
+  catEl.classList.remove('happy', 'dragging', 'glow');
+  treeEl.classList.remove('glow');
   dragging = false;
+  hideDiscoverBanner();
   stars = 0;
-  [...starsEl.children].forEach(s => s.classList.remove('earned'));
+  [...starsEl.children].forEach(s => { s.classList.remove('earned'); s.textContent = '☆'; });
 }
 
 /* ================= buttons & panels ================= */
@@ -439,12 +532,40 @@ $('#againBtn').addEventListener('click', () => {
   beginNewRun();
   runGame();
 });
-$('#replayBtn').addEventListener('click', () => {
-  // only replays while waiting for the child — never overlaps a line
+/* parent settings: 3-second long-press on the top-left corner.
+   No visible icon, so a child cannot open it by accident; a faint ring
+   fills while holding so the parent knows it is working. */
+const parentZone = $('#parentZone');
+let lpTimer = null, lpStart = 0, lpRaf = null;
+function lpStop() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  if (lpRaf) { cancelAnimationFrame(lpRaf); lpRaf = null; }
+  parentZone.classList.remove('pressing');
+}
+function lpTick() {
+  const p = Math.min(1, (Date.now() - lpStart) / 3000);
+  parentZone.style.setProperty('--p', p);
+  if (p < 1) lpRaf = requestAnimationFrame(lpTick);
+}
+parentZone.addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  lpStart = Date.now();
+  parentZone.classList.add('pressing');
+  lpTick();
+  lpTimer = setTimeout(() => {
+    lpStop();
+    $('#parentPanel').classList.remove('hidden');
+  }, 3000);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+  parentZone.addEventListener(ev, lpStop)
+);
+/* replay the current line — lives inside parent settings now, not on screen */
+function replayCurrentLine() {
   if (phase === 'find') playLine('where');
   else if (phase === 'drag') playSeq(['helpme', 'word']);
-});
-$('#gearBtn').addEventListener('click', () => $('#parentPanel').classList.toggle('hidden'));
+}
+$('#replayLineBtn').addEventListener('click', replayCurrentLine);
 $('#ppClose').addEventListener('click', () => $('#parentPanel').classList.add('hidden'));
 $('#voiceToggle').addEventListener('click', e => {
   voiceOn = !voiceOn;
