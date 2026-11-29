@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Capture the hidden state WITH the peek wiggle animation running, frozen
-at its worst-case phases, so the pixel counts prove robustness:
-  - 825ms (75% of the 1.1s cycle): bits shifted RIGHT by 4% + rotated +4deg
-    -> worst case for the EARS (they move toward the trunk)
-  - 275ms (25%): bits shifted LEFT by 4% + rotated -4deg
-    -> worst case for the TAIL (it moves toward the trunk)
-For each round, capture both phases. The wiggle is paused at that phase
+"""Capture the hidden state WITH the peek pulse animation running, frozen
+at its extreme phases, so the pixel counts prove robustness:
+  - 600ms (50% of the 1.2s cycle): bits at max scale (1.05) + lowest
+    opacity (0.88) -> the bits are at their LARGEST, i.e. closest to the
+    trunk on both sides
+  - 0ms: bits at scale 1.0, full opacity (the resting state)
+The pulse is opacity + scale only (no translate), so unlike the old
+wiggle it cannot slide a bit toward the trunk; the max-scale phase is
+still checked as the worst case.
+For each round, capture both phases. The pulse is paused at that phase
 via getAnimations().currentTime so the screenshot is deterministic.
 """
 import base64, json, subprocess, sys, time, urllib.request
@@ -67,22 +70,25 @@ try:
     time.sleep(0.5)
     evaluate("document.getElementById('startOverlay').classList.add('hidden')")
     evaluate("document.getElementById('celebrateOverlay').classList.add('hidden')")
-    # freeze the wiggle at a given phase (ms into the 1.1s cycle) for both bits
+    # freeze the pulse at a given phase (ms into the 1.2s cycle) for both bits
     def set_phase(ms):
         evaluate(
             "document.querySelectorAll('.peekBit').forEach(el=>{"
             "el.getAnimations().forEach(a=>{a.pause(); a.currentTime=%d;});});" % ms)
     for r in range(4):
+        # NOTE: setupRound moves the tree with a 1s CSS transition — wait
+        # for it to SETTLE before the baseline, or the diff picks up the
+        # moving tree / uncovered scene pixels as false positives.
         evaluate(f"setupRound({r}); hidePeek();")
-        time.sleep(0.2)
+        time.sleep(1.3)
         screenshot(f"base_r{r}.png")
         evaluate(f"showPeek(ROUNDS[{r}].tree);")
-        time.sleep(0.2)
-        for phase, tag in [(825, "worst_ears"), (275, "worst_tail")]:
+        time.sleep(0.5)
+        for phase, tag in [(600, "pulse_max"), (0, "pulse_min")]:
             set_phase(phase)
             time.sleep(0.15)
             screenshot(f"peek_r{r}_{tag}.png")
-        print(f"round {r}: base + 2 wiggle-phase screenshots saved")
+        print(f"round {r}: base + 2 pulse-phase screenshots saved")
     ws.close()
 finally:
     chrome.terminate()

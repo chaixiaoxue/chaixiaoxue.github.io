@@ -18,16 +18,17 @@
   <!-- the cat (z below tree so it can hide behind it) -->
   <div id="cat"><svg viewBox="0 0 200 200" aria-label="little cat"><use href="#catArt"/></svg></div>
 
-  <!-- peek bits: when the cat hides, ONLY these show — ears peeking from
-       the LEFT side of the TRUNK, tail-tip from the RIGHT side of the
-       TRUNK. The trunk was measured row by row from tree.png alpha: the
-       clean narrow trunk is rows 750-850 (L 360-373, R 500-543); the
-       canopy hangs to row ~749 and the base flares below row 850, so a
-       single trunk box is wrong. The bits are centred on row 800 with a
-       generous margin (right ear 80 tree-px left of the trunk, tail tip
-       120 tree-px right), so the wiggle can never cover them. -->
-  <div id="peekEars" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
-  <div id="peekTail" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
+  <!-- peek bits: when the cat hides, ONLY these show — a pair of ears
+       peeking from the LEFT side of the TRUNK and a tail from the RIGHT.
+       These are DEDICATED simple symbols (#peekEarsArt / #peekTailArt),
+       drawn from scratch with transparent backgrounds and NO clip-path:
+       four rounds of tuning the old clipped-copy peek all failed in the
+       real browser (clip-path referencing a clipPath inside a zero-size
+       hidden SVG renders unpredictably). The bits are plain divs parked
+       with a generous visible gap from the trunk edges, so they can
+       never be swallowed by the tree image. -->
+  <div id="peekEars" class="peekBit"><svg viewBox="0 0 200 70" aria-hidden="true"><use href="#peekEarsArt"/></svg></div>
+  <div id="peekTail" class="peekBit"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#peekTailArt"/></svg></div>
 
   <!-- the tree (z above cat) -->
   <div id="tree"><img src="images/tree.png" alt="" draggable="false"></div>
@@ -95,9 +96,28 @@
 <!-- ======== character art (hand-drawn SVG, same style: bright, round, smiling) ======== -->
 <svg width="0" height="0" style="position:absolute">
 <defs>
-<!-- hidden-state clips: ears (+ head top) and tail-tip only -->
-<clipPath id="catEarsClip"><rect x="50" y="0" width="100" height="50"/></clipPath>
-<clipPath id="catTailClip"><rect x="156" y="88" width="44" height="44"/></clipPath>
+<!-- peek symbols: dedicated, simple, NO clip-path. Each is one self-contained
+     drawing so it cannot be cut wrong by a clip or a <use> shadow tree.
+     #peekEarsArt: both ears + a bit of head-top in ONE symbol (200x70, flat
+     and wide, so it stays inside the clean trunk band). Ears copied from
+     #catArt's own ear paths, same orange + pink inner. #peekTailArt: one
+     curved orange tail, thick stroked curve with a rounded tip (120x120). -->
+<symbol id="peekEarsArt" viewBox="0 0 200 70">
+  <!-- head-top dome -->
+  <path d="M28 68 A72 44 0 0 1 172 68 Z" fill="#f2994a"/>
+  <!-- left ear + pink inner -->
+  <path d="M58 42 L50 8 L92 28 Z" fill="#f2994a"/>
+  <path d="M63 36 L59 16 L82 30 Z" fill="#f7a8b8"/>
+  <!-- right ear + pink inner -->
+  <path d="M142 42 L150 8 L108 28 Z" fill="#f2994a"/>
+  <path d="M137 36 L141 16 L118 30 Z" fill="#f7a8b8"/>
+  <!-- head tuft, like the cat's -->
+  <path d="M90 40 q10 -9 20 0" stroke="#e07b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="peekTailArt" viewBox="0 0 120 120">
+  <!-- one curved tail: thick orange stroke, rounded tip, clearly tail-shaped -->
+  <path d="M28 106 C72 96 102 66 82 30" fill="none" stroke="#f2994a" stroke-width="22" stroke-linecap="round"/>
+</symbol>
 <symbol id="catArt" viewBox="0 0 200 200">
   <!-- tail -->
   <path d="M146 158 C176 150 186 118 166 102" fill="none" stroke="#f2994a" stroke-width="15" stroke-linecap="round">

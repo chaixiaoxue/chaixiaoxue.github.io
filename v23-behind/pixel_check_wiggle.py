@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Pixel verification for wiggle-phase screenshots.
+"""Pixel verification for pulse-phase screenshots.
 
-For each round and each worst-case phase, diff the peek screenshot against
+For each round and each pulse phase, diff the peek screenshot against
 its baseline and count cat-orange pixels left/right of the trunk's
 ANALYTICAL edges (conservative: ears vs tree-x 360, tail vs tree-x 537).
 Also splits the pink inner-ear pixels into a LEFT cluster and a RIGHT
@@ -36,18 +36,30 @@ def bbox(pts):
     return (min(xs), max(xs), min(ys), max(ys))
 
 def pink_clusters(pts):
-    """Split pink pixels into left/right clusters by x; return (n_left, n_right, gap)."""
+    """Split pink pixels into clusters by x-gaps and return the two LARGEST
+    clusters (n_left, n_right, gap_between_them). The old version split at
+    the single largest x-gap, which a few stray pink pixels (scene flowers,
+    princess) could hijack, lumping both ears into one cluster. Clustering
+    by a gap threshold and taking the two biggest clusters is robust to
+    strays: each real inner ear is a ~90px triangle, strays are a few px.
+    """
     if not pts: return (0, 0, None)
     xs = sorted(p[0] for p in pts)
-    # find the largest gap in sorted x to split into two clusters
-    best_gap, best_i = 0, None
-    for i in range(1, len(xs)):
-        gap = xs[i] - xs[i-1]
-        if gap > best_gap:
-            best_gap, best_i = gap, i
-    if best_i is None or best_gap < 3:
-        return (len(xs), 0, 0)
-    return (best_i, len(xs) - best_i, best_gap)
+    # split into clusters wherever consecutive x jumps by > 10px
+    clusters = [[xs[0]]]
+    for x in xs[1:]:
+        if x - clusters[-1][-1] > 10:
+            clusters.append([x])
+        else:
+            clusters[-1].append(x)
+    clusters.sort(key=len, reverse=True)
+    if len(clusters) < 2:
+        return (len(clusters[0]), 0, 0)
+    a, b = clusters[0], clusters[1]
+    gap = abs(max(a) - min(b)) if max(a) < min(b) else abs(max(b) - min(a))
+    # order: left cluster first
+    left, right = (a, b) if min(a) < min(b) else (b, a)
+    return (len(left), len(right), gap)
 
 ok_all = True
 for rnd, tree in enumerate(ROUNDS):
@@ -56,7 +68,7 @@ for rnd, tree in enumerate(ROUNDS):
     bp = base.load()
     trunkL = (tree["left"] + (TRUNK_L_EAR / 860) * tree["width"]) / 100 * W
     trunkR = (tree["left"] + (TRUNK_R_TAIL / 860) * tree["width"]) / 100 * W
-    for tag in ["worst_ears", "worst_tail"]:
+    for tag in ["pulse_max", "pulse_min"]:
         peek = Image.open(D / f"peek_r{rnd}_{tag}.png").convert("RGB")
         pp = peek.load()
         left, right, pink_left = [], [], []

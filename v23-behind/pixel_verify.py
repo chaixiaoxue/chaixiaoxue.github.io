@@ -97,13 +97,17 @@ try:
     evaluate("document.getElementById('celebrateOverlay').classList.add('hidden')")
 
     for r in range(4):
-        # baseline: tree placed, peek hidden
+        # baseline: tree placed, peek hidden.
+        # NOTE: setupRound moves the tree with a 1s CSS transition, so the
+        # baseline must wait for the tree to SETTLE — otherwise the tree is
+        # mid-move and the diff picks up the scene/tree edge pixels (orange
+        # flowers, bark) as false positives. 1.3s > the 1s transition.
         evaluate(f"setupRound({r}); hidePeek();")
-        time.sleep(0.3)
+        time.sleep(1.3)
         screenshot(f"base_r{r}.png")
         # hidden state: peek shown (the game's own showPeek)
         evaluate(f"showPeek(ROUNDS[{r}].tree);")
-        time.sleep(0.3)
+        time.sleep(0.5)
         screenshot(f"peek_r{r}.png")
         print(f"round {r}: baseline + peek screenshots saved")
     ws.close()

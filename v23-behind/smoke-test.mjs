@@ -1,12 +1,14 @@
-/* Node DOM-stub smoke test for the v23 behind prototype (round 3 fixes).
+/* Node DOM-stub smoke test for the v23 behind prototype (round 5: dedicated
+ * peek symbols, no clip-path).
  *
  * Drives the FULL game through a stubbed DOM + stubbed Audio (manual
  * 'ended' so the test can pause mid-sentence and assert state):
- *  - peek positions for all 4 rounds match peekGeometry() (landscape)
+ *  - peek positions (left/bottom/width) for all 4 rounds match peekGeometry()
+ *    (landscape)
  *  - numeric peek verification for all 4 rounds x {landscape 16%, portrait 21%}
- *    using the REAL peekGeometry from game.js: BOTH ears visible left of
- *    the trunk, tail-tip at mid-trunk height right of the trunk, tip
- *    bottom edge above the (shrunk) subtitle bar in both orientations
+ *    using the REAL peekGeometry from game.js: BOTH ears fully left of the
+ *    trunk with a generous gap, the tail clearly right of the trunk, both
+ *    bits' bottom edges above the (shrunk) subtitle bar in both orientations
  *  - cat stays hidden (peek) through disc + word, hops out only at praise
  *  - star lands synchronously at the discovery moment (not at praise)
  *  - star count 4/4 at the end; one glowing target at a time
@@ -15,7 +17,10 @@
  * Run:  node smoke-test.mjs        (from this directory)
  * NOTE: portrait positions are verified NUMERICALLY from the same code
  * path (catWPct() measures live, so a real portrait browser gets cw=21
- * and the same formulas); this is not a browser portrait test.
+ * and the same formulas); this is not a browser portrait test. And the
+ * DOM stub cannot verify RENDERING — the pixel scripts (pixel_verify.py)
+ * do that in a headless Chromium, and the real cloud-browser re-test is
+ * the gate: headless counts have disagreed with the real browser before.
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -207,11 +212,11 @@ async function endCurrentLine(label) {
   if (label && currentAudio() === before && before) { before._fire('ended'); await sleep(40); }
 }
 function peekStyle(el) {
-  return { left: parseFloat(el.style.left), bottom: parseFloat(el.style.bottom) };
+  return { left: parseFloat(el.style.left), bottom: parseFloat(el.style.bottom), width: parseFloat(el.style.width) };
 }
 
 /* ================= full game run ================= */
-console.log('=== v23 behind smoke test (round 2) ===\n');
+console.log('=== v23 behind smoke test (round 5: dedicated peek symbols) ===\n');
 fire(T.startBtn, 'click');
 await sleep(50);
 
@@ -223,10 +228,10 @@ for (let r = 0; r < 4; r++) {
     // peek positions match the real peekGeometry (landscape, cw=16)
     const g = T.peekGeometry(cfg.tree, 16);
     const ears = peekStyle(peekEarsEl), tail = peekStyle(peekTailEl);
-    check(approx(ears.left, g.ears.left) && approx(ears.bottom, g.ears.bottom),
-      `r${r + 1} ears style = geometry (left ${ears.left.toFixed(2)} vs ${g.ears.left.toFixed(2)}, bottom ${ears.bottom.toFixed(2)} vs ${g.ears.bottom.toFixed(2)})`);
-    check(approx(tail.left, g.tail.left) && approx(tail.bottom, g.tail.bottom),
-      `r${r + 1} tail style = geometry (left ${tail.left.toFixed(2)} vs ${g.tail.left.toFixed(2)}, bottom ${tail.bottom.toFixed(2)} vs ${g.tail.bottom.toFixed(2)})`);
+    check(approx(ears.left, g.ears.left) && approx(ears.bottom, g.ears.bottom) && approx(ears.width, g.ears.width),
+      `r${r + 1} ears style = geometry (left ${ears.left.toFixed(2)} vs ${g.ears.left.toFixed(2)}, bottom ${ears.bottom.toFixed(2)} vs ${g.ears.bottom.toFixed(2)}, width ${ears.width.toFixed(2)} vs ${g.ears.width.toFixed(2)})`);
+    check(approx(tail.left, g.tail.left) && approx(tail.bottom, g.tail.bottom) && approx(tail.width, g.tail.width),
+      `r${r + 1} tail style = geometry (left ${tail.left.toFixed(2)} vs ${g.tail.left.toFixed(2)}, bottom ${tail.bottom.toFixed(2)} vs ${g.tail.bottom.toFixed(2)}, width ${tail.width.toFixed(2)} vs ${g.tail.width.toFixed(2)})`);
     check(treeEl.classList.contains('glow') && !catEl.classList.contains('glow'),
       `r${r + 1} find: ONLY the tree glows`);
     check(catHidden(), `r${r + 1} find: cat hidden (peek ears+tail only)`);
@@ -274,10 +279,10 @@ for (let r = 0; r < 4; r++) {
     check(catHidden(), `r4 after drop: cat hidden behind tree (peek) at discovery`);
     const g = T.peekGeometry(cfg.tree, 16);
     const ears = peekStyle(peekEarsEl), tail = peekStyle(peekTailEl);
-    check(approx(ears.left, g.ears.left) && approx(ears.bottom, g.ears.bottom),
-      `r4 ears style = geometry (left ${ears.left.toFixed(2)} vs ${g.ears.left.toFixed(2)})`);
-    check(approx(tail.left, g.tail.left) && approx(tail.bottom, g.tail.bottom),
-      `r4 tail style = geometry (left ${tail.left.toFixed(2)} vs ${g.tail.left.toFixed(2)})`);
+    check(approx(ears.left, g.ears.left) && approx(ears.bottom, g.ears.bottom) && approx(ears.width, g.ears.width),
+      `r4 ears style = geometry (left ${ears.left.toFixed(2)} vs ${g.ears.left.toFixed(2)}, width ${ears.width.toFixed(2)} vs ${g.ears.width.toFixed(2)})`);
+    check(approx(tail.left, g.tail.left) && approx(tail.bottom, g.tail.bottom) && approx(tail.width, g.tail.width),
+      `r4 tail style = geometry (left ${tail.left.toFixed(2)} vs ${g.tail.left.toFixed(2)}, width ${tail.width.toFixed(2)} vs ${g.tail.width.toFixed(2)})`);
     check(starsEl.children[3].classList.contains('earned'),
       `r4 star 4 filled synchronously at discovery`);
     await endCurrentLine('disc');
@@ -329,15 +334,17 @@ check(catOut(), 'second run: cat hops out only at praise');
 /* Bar-top estimates (conservative, from the shrunk subtitle CSS):
    landscape (cw 16): worst ~12.4% of stage height at a 667px-wide viewport
    -> use 13.0. Portrait (cw 21, single-line compact bar): worst ~11.5%
-   at a 390px-wide stage -> use 12.0. The tail-tip's bottom edge (tailCY)
-   must sit above these in every round. */
+   at a 390px-wide stage -> use 12.0. The bits' VISIBLE parts (the ears
+   themselves, the tail tip) must sit above these in every round.
+   Conservative trunk edges for the checker (widest the trunk gets anywhere
+   the bits reach, incl. the base flare): L 360, R 537 of 860. */
 const BAR_TOP = { 16: 13.0, 21: 12.0 };
 console.log('\n=== numeric peek verification (real peekGeometry) ===');
 console.log('trunk measured row by row from tree.png alpha: clean band rows 750-850');
-console.log('reference edges over peek band rows 770-830: L 366, R 509 of 860; peek centred on row 800');
-console.log('ears clip vx 0.25-0.75 (left ear 0.28-0.45, right ear 0.55-0.72), vy 0-0.25;');
-console.log('tail clip vx 0.78-1.00 (centre 0.89), vy 0.44-0.66; tail tip at vx 0.83, vy 0.51');
-console.log('margins: right ear 80 tree-px left of trunkL; tail tip 120 tree-px right of trunkR');
+console.log('reference edges over peek band rows 770-830: L 366, R 509 of 860; peek centred on row 810');
+console.log('ears symbol 200x70 (dome vx 0.14-0.86, ears vx 0.25-0.75, pink inners vx 0.30-0.41 / 0.59-0.71);');
+console.log('tail symbol 120x120 (content vx 0.14-0.93, tip at vx 0.68, vy 0.25);');
+console.log('gaps: ears div right edge 70 tree-px left of trunkL; tail div left edge 70 tree-px right of trunkR');
 for (const cw of [16, 21]) {
   const ch = cw * 16 / 9;
   const barTop = BAR_TOP[cw];
@@ -346,34 +353,41 @@ for (const cw of [16, 21]) {
     const tree = T.ROUNDS[r].tree;
     const g = T.peekGeometry(tree, cw);
     const earsL = g.ears.left, tailL = g.tail.left;
-    // ears: whole clip (vx 0.25-0.75) left of the trunk; right edge just inside trunkL
-    const earsClipR = earsL + 0.75 * cw, earsClipL = earsL + 0.25 * cw;
-    const earL0 = earsL + 0.28 * cw, earL1 = earsL + 0.45 * cw; // left ear
-    const earR0 = earsL + 0.55 * cw, earR1 = earsL + 0.72 * cw; // right ear
-    // tail: tip point (vx 0.83, vy 0.51) and clip right of the trunk
-    const tipX = tailL + 0.83 * cw, tipY = g.tail.cy + 0.04 * ch;
-    const tailVisX0 = g.trunkR, tailVisX1 = tailL + 1.00 * cw;
+    const earsW = g.ears.width, tailW = g.tail.width;
+    const earsH = g.ears.height, tailH = g.tail.height;
+    // ears: content spans vx 0.14-0.86; the ears themselves vx 0.25-0.75
+    // (left ear 0.25-0.46, right ear 0.54-0.75); pink inners 0.30-0.41 / 0.59-0.71
+    const earL0 = earsL + 0.25 * earsW, earL1 = earsL + 0.46 * earsW; // left ear
+    const earR0 = earsL + 0.54 * earsW, earR1 = earsL + 0.75 * earsW; // right ear
+    const earsContentR = earsL + 0.86 * earsW; // dome right edge
+    // ears' visual bottom = bottom of the ear triangles (vy 0.60 of the 70-tall symbol)
+    const earsVisBottom = g.ears.bottom + (1 - 0.60) * earsH;
+    // tail: content spans vx 0.14-0.93; the tip at vx 0.68, vy 0.25
+    const tailContentL = tailL + 0.14 * tailW;
+    const tipX = tailL + 0.68 * tailW, tipY = g.tail.cy + (0.5 - 0.25) * tailH;
+    // conservative trunk edges (checker): L 360, R 537 of 860
+    const consL = tree.left + (360 / 860) * tree.width;
+    const consR = tree.left + (537 / 860) * tree.width;
     console.log(`r${r + 1} tree L${tree.left} B${tree.bottom} W${tree.width} | trunk [${g.trunkL.toFixed(2)}, ${g.trunkR.toFixed(2)}] peekY ${g.peekY.toFixed(2)} junctionY ${g.junctionY.toFixed(2)}`);
-    console.log(`    ears clip X [${earsClipL.toFixed(2)}, ${earsClipR.toFixed(2)}] | left ear [${earL0.toFixed(2)}, ${earL1.toFixed(2)}] right ear [${earR0.toFixed(2)}, ${earR1.toFixed(2)}] (trunkL ${g.trunkL.toFixed(2)})`);
-    console.log(`    tail tip (${tipX.toFixed(2)}, ${tipY.toFixed(2)}) | tip bottom (tailCY) ${g.tail.cy.toFixed(2)} | visible tail X [${tailVisX0.toFixed(2)}, ${tailVisX1.toFixed(2)}] w=${(tailVisX1 - tailVisX0).toFixed(2)}`);
-    // generous margins, measured from the trunk edge at the peek rows:
-    // right ear 80 tree-px left of trunkL, tail tip 120 tree-px right of trunkR
-    const earMarginStage = (80 / 860) * tree.width;
-    const tailMarginStage = (120 / 860) * tree.width;
-    check(approx(g.trunkL - earR1, earMarginStage, 0.05), `r${r + 1} cw${cw}: right ear sits ${earMarginStage.toFixed(2)}% left of trunkL (gap ${(g.trunkL - earR1).toFixed(2)})`);
-    check(g.trunkL - earR1 >= 1.5, `r${r + 1} cw${cw}: right-ear margin generous, wiggle-proof (${(g.trunkL - earR1).toFixed(2)}%)`);
-    check(earL1 < g.trunkL && earR1 < g.trunkL, `r${r + 1} cw${cw}: BOTH ears fully left of trunk (L ${earL0.toFixed(1)}-${earL1.toFixed(1)}, R ${earR0.toFixed(1)}-${earR1.toFixed(1)})`);
-    check(g.trunkL - earsClipL > 2, `r${r + 1} cw${cw}: whole ears clip visibly pokes out (${(g.trunkL - earsClipL).toFixed(2)}% wide)`);
+    console.log(`    ears div X [${earsL.toFixed(2)}, ${(earsL + earsW).toFixed(2)}] | left ear [${earL0.toFixed(2)}, ${earL1.toFixed(2)}] right ear [${earR0.toFixed(2)}, ${earR1.toFixed(2)}] (trunkL ${g.trunkL.toFixed(2)}, conservative ${consL.toFixed(2)})`);
+    console.log(`    tail div X [${tailL.toFixed(2)}, ${(tailL + tailW).toFixed(2)}] | tip (${tipX.toFixed(2)}, ${tipY.toFixed(2)}) | content left ${tailContentL.toFixed(2)} (trunkR ${g.trunkR.toFixed(2)}, conservative ${consR.toFixed(2)})`);
+    // generous gaps, measured from the trunk edge at the peek rows:
+    check(approx(g.ears.width, 0.70 * cw, 0.01), `r${r + 1} cw${cw}: ears div width = 0.70 x cat (${g.ears.width.toFixed(2)}%)`);
+    check(approx(g.tail.width, 0.50 * cw, 0.01), `r${r + 1} cw${cw}: tail div width = 0.50 x cat (${g.tail.width.toFixed(2)}%)`);
+    check(earR1 < g.trunkL && earL1 < g.trunkL, `r${r + 1} cw${cw}: BOTH ears fully left of trunk (L ${earL0.toFixed(1)}-${earL1.toFixed(1)}, R ${earR0.toFixed(1)}-${earR1.toFixed(1)})`);
+    check(g.trunkL - earR1 >= 1.5, `r${r + 1} cw${cw}: right-ear gap generous (${(g.trunkL - earR1).toFixed(2)}% clear of trunkL)`);
+    check(consL - earR1 >= 1.5, `r${r + 1} cw${cw}: right ear clear of the CONSERVATIVE trunk edge (360) by ${(consL - earR1).toFixed(2)}%`);
+    check(earsContentR < g.trunkL, `r${r + 1} cw${cw}: whole ears div (incl. dome) left of trunk (${earsContentR.toFixed(2)} < ${g.trunkL.toFixed(2)})`);
     check(g.ears.cy < g.junctionY && g.ears.cy > tree.bottom, `r${r + 1} cw${cw}: ears in the trunk zone, below the canopy junction (peekY ${g.peekY.toFixed(2)} < junction ${g.junctionY.toFixed(2)})`);
-    check(approx(tipY, g.peekY, 0.01), `r${r + 1} cw${cw}: tail tip at the same height as the ears (peekY ${g.peekY.toFixed(2)})`);
-    check(approx(tipX - g.trunkR, tailMarginStage, 0.05), `r${r + 1} cw${cw}: tail tip sits ${tailMarginStage.toFixed(2)}% right of trunkR (gap ${(tipX - g.trunkR).toFixed(2)})`);
-    check(tipX - g.trunkR >= 2, `r${r + 1} cw${cw}: tail-tip margin generous, wiggle-proof (${(tipX - g.trunkR).toFixed(2)}%)`);
-    check(tipY < g.junctionY, `r${r + 1} cw${cw}: tail tip below the junction (in the trunk zone, tipY ${tipY.toFixed(2)})`);
-    check(tailVisX1 - tailVisX0 > 1.5, `r${r + 1} cw${cw}: tail-tip visibly wide right of trunk (${(tailVisX1 - tailVisX0).toFixed(2)}%)`);
-    check(g.tail.cy > barTop, `r${r + 1} cw${cw}: tail-tip bottom edge above subtitle bar (${g.tail.cy.toFixed(2)} > ${barTop})`);
-    check(earsL >= 0 && earsL + cw <= 100 && tailL >= 0 && tailL + cw <= 100,
+    check(earsVisBottom > barTop, `r${r + 1} cw${cw}: ears' visual bottom above subtitle bar (${earsVisBottom.toFixed(2)} > ${barTop})`);
+    check(tailContentL > g.trunkR, `r${r + 1} cw${cw}: tail content fully right of trunk (${tailContentL.toFixed(2)} > ${g.trunkR.toFixed(2)})`);
+    check(tailContentL - consR >= 1, `r${r + 1} cw${cw}: tail clear of the CONSERVATIVE trunk edge (537) by ${(tailContentL - consR).toFixed(2)}%`);
+    check(tipX - g.trunkR >= 2, `r${r + 1} cw${cw}: tail tip well right of trunk (${(tipX - g.trunkR).toFixed(2)}%)`);
+    check(tipY > barTop, `r${r + 1} cw${cw}: tail tip above subtitle bar (${tipY.toFixed(2)} > ${barTop})`);
+    check(tipY < g.junctionY + 4, `r${r + 1} cw${cw}: tail tip near mid-trunk height (tipY ${tipY.toFixed(2)}, junction ${g.junctionY.toFixed(2)})`);
+    check(earsL >= 0 && earsL + earsW <= 100 && tailL >= 0 && tailL + tailW <= 100,
       `r${r + 1} cw${cw}: peek elements inside stage`);
-    check(g.ears.cy - 0.125 * ch >= 0 && tipY >= 0 && tipY <= 100,
+    check(g.ears.bottom >= 0 && g.tail.bottom >= 0 && g.ears.cy + earsH / 2 <= 100 && g.tail.cy + tailH / 2 <= 100,
       `r${r + 1} cw${cw}: peek bits vertically inside stage`);
   }
 }

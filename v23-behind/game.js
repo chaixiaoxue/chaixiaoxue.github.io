@@ -183,75 +183,83 @@ function foundPos(tree) {
      rows 740-749: transition, L 327 R 546
      rows 750-850: clean narrow trunk, L 360-373 R 500-543
      rows 850-899: base flare, L 328-354 R 516-537  (WIDE again)
-   The peek sits centred on row 800, in the clean band. Conservative
+   The peek sits centred on row 810, in the clean band. Conservative
    reference edges over the peek band (rows 770-830): L 366, R 509.
    A single trunk box (x 329-537) is WRONG here: 329/537 is the BASE
-   FLARE, not the trunk at the peek rows. Anchoring the bits to that box
-   left them barely poking out past the real silhouette, so the wiggle
-   animation (+-4% of cat width) could cover them. The peek is therefore
-   anchored to the MEASURED edge at its own height, with a GENEROUS
-   margin (80px ears, 120px tail) that the wiggle cannot eat.
+   FLARE, not the trunk at the peek rows.
    Stage is always 16:9 (letterboxed in portrait), so height conversions
    use STAGE_AR in both orientations. */
 const TRUNK_L_REF = 366 / 860; // trunk left edge at the peek rows, fraction of tree width
 const TRUNK_R_REF = 509 / 860; // trunk right edge at the peek rows
 const TRUNK_TOP = 700 / 900;   // canopy-trunk junction, fraction of tree height from top
-const PEEK_ROW = 800;          // tree row the peek bits are centred on
-const EAR_MARGIN = 80 / 860;   // right ear's right edge sits this far left of trunkL
-const TAIL_MARGIN = 120 / 860; // tail tip sits this far right of trunkR
+const PEEK_ROW = 810;          // tree row the peek bits are centred on
+const EAR_GAP = 70 / 860;      // ears div's right edge sits this far left of trunkL
+const TAIL_GAP = 70 / 860;     // tail div's left edge sits this far right of trunkR
+const EARS_W_FRAC = 0.70;      // ears div width, as a fraction of the cat width
+const TAIL_W_FRAC = 0.50;      // tail div width, as a fraction of the cat width
+const EARS_AR = 70 / 200;      // ears symbol height / width (viewBox 200x70)
+const TAIL_AR = 120 / 120;     // tail symbol height / width (viewBox 120x120)
+const TAIL_LIFT = 2;           // tail centre lifted this far (% stage height) above
+                               // the ears' centre, so more of the tail clears the
+                               // subtitle bar (its base would otherwise sit
+                               // behind the bar at narrow viewports)
 const STAGE_AR = 16 / 9;
 
 /* Pure geometry for the peek bits (testable, no DOM): given a tree config
    and the cat's width (% of stage width), return both peek elements'
    positions plus the trunk they hide behind.
-   - ears: the WHOLE ears clip (vx 0.25-0.75) sits LEFT of the trunk. The
-     RIGHT ear's right edge (vx 0.72) is EAR_MARGIN (80 tree-px) left of
-     the MEASURED trunk left edge at the ear rows, so BOTH ears are fully
-     visible with a margin the wiggle cannot eat. Vertical: centred on
-     tree row 800 (the clean trunk band), i.e. the clip centre (vy 0.125)
-     sits at peekY. The ears clip is the top quarter of the cat
-     (vy 0-0.25, centre vy 0.125); the ears themselves are vx 0.28-0.72
-     (left ear vx 0.28-0.45, right ear vx 0.55-0.72).
-   - tail-tip: the tip (vx 0.83, vy 0.51) sits TAIL_MARGIN (120 tree-px)
-     right of the MEASURED trunk right edge at the tail rows, at the same
-     height as the ears (tree row 800). The tail clip is vx 0.78-1.00,
-     vy 0.44-0.66 (centre vx 0.89, vy 0.55); the tip is 0.06*cw left and
-     0.04*ch above the clip centre.
-   Each bit reads as "behind the trunk" because it emerges from behind
-   the trunk's silhouette: its inner edge is close to (but clearly clear
-   of) the trunk. */
+   The bits are DEDICATED symbols (#peekEarsArt: both ears + head-top dome
+   in one 200x70 drawing; #peekTailArt: one curved tail in a 120x120
+   drawing), drawn from scratch with transparent backgrounds and NO
+   clip-path — the old clipped-copy peek rendered unpredictably across
+   browsers (one ear, rectangular tail artefacts). Each bit is a plain
+   div parked with a generous visible gap from the trunk:
+   - ears: the whole div (content spans vx 0.14-0.86; the ears themselves
+     vx 0.25-0.75) sits LEFT of the trunk, its right edge EAR_GAP (70
+     tree-px) left of the MEASURED trunk left edge at the peek rows.
+     Vertical: centred on tree row 810 (clean trunk band); the symbol is
+     short and flat so its top stays out of the wide canopy zone.
+   - tail: the whole div (content spans vx 0.14-0.93; the tip at vx 0.68)
+     sits RIGHT of the trunk, its left edge TAIL_GAP (70 tree-px) right
+     of the MEASURED trunk right edge, centred 2% above the ears so more
+     of the tail clears the subtitle bar.
+   Each bit reads as "behind the trunk" because it sits just clear of the
+   trunk's silhouette with a visible gap — never touching, never hidden. */
 function peekGeometry(tree, cw) {
   const ch = cw * STAGE_AR;                    // cat height, % of stage height
   const th = tree.width * (900 / 860) * STAGE_AR; // tree height, % of stage height
   const trunkL = tree.left + TRUNK_L_REF * tree.width;
   const trunkR = tree.left + TRUNK_R_REF * tree.width;
   const junctionY = tree.bottom + (1 - TRUNK_TOP) * th; // canopy-trunk junction, % from bottom
-  const midTrunkY = tree.bottom + (1 - TRUNK_TOP) * th / 2; // mid-trunk, % from bottom
   // stage % from bottom at tree row PEEK_ROW (centre of the clean trunk band)
   const peekY = tree.bottom + ((900 - PEEK_ROW) / 900) * th;
-  // ears: right ear's right edge (vx 0.72) sits EAR_MARGIN left of trunkL
-  const earRightEdge = trunkL - EAR_MARGIN * tree.width;
-  const earsLeft = earRightEdge - 0.72 * cw;
-  // tail: tip (vx 0.83, vy 0.51) sits TAIL_MARGIN right of trunkR, at peekY
-  const tipX = trunkR + TAIL_MARGIN * tree.width;
-  const tailLeft = tipX - 0.83 * cw;
+  const earsW = EARS_W_FRAC * cw;
+  const earsH = earsW * EARS_AR * STAGE_AR;
+  const tailW = TAIL_W_FRAC * cw;
+  const tailH = tailW * TAIL_AR * STAGE_AR;
+  // ears: div right edge EAR_GAP left of trunkL
+  const earsLeft = trunkL - EAR_GAP * tree.width - earsW;
+  // tail: div left edge TAIL_GAP right of trunkR, centre lifted TAIL_LIFT
+  const tailLeft = trunkR + TAIL_GAP * tree.width;
+  const tailCy = peekY + TAIL_LIFT;
   return {
-    trunkL, trunkR, junctionY, midTrunkY, peekY,
-    ears: { left: earsLeft, bottom: peekY - 0.875 * ch, cx: earsLeft + 0.50 * cw, cy: peekY },
-    tail: { left: tailLeft, bottom: peekY - 0.49 * ch, cx: tailLeft + 0.89 * cw, cy: peekY - 0.04 * ch },
+    trunkL, trunkR, junctionY, peekY,
+    ears: { left: earsLeft, bottom: peekY - earsH / 2, width: earsW, height: earsH, cx: earsLeft + earsW / 2, cy: peekY },
+    tail: { left: tailLeft, bottom: tailCy - tailH / 2, width: tailW, height: tailH, cx: tailLeft + tailW / 2, cy: tailCy },
   };
 }
-/* The hidden cat: the full cat fades out and only two clipped bits remain —
-   the whole ears clip poking out to the LEFT of the trunk (both ears +
-   head-top, just below the canopy) and the tail-tip poking out to the
-   RIGHT of the trunk at mid-trunk height. The tree (z 6) sits above the
-   bits (z 5), so each bit emerges from behind the trunk's silhouette. */
+/* The hidden cat: the full cat fades out and only two dedicated bits
+   remain — both ears (+ head-top) clearly LEFT of the trunk and a curved
+   tail clearly RIGHT of it, each with a visible gap from the trunk. The
+   tree (z 6) sits above the bits (z 5). */
 function showPeek(tree) {
   const g = peekGeometry(tree, catWPct());
   peekEarsEl.style.left = g.ears.left + '%';
   peekEarsEl.style.bottom = g.ears.bottom + '%';
+  peekEarsEl.style.width = g.ears.width + '%';
   peekTailEl.style.left = g.tail.left + '%';
   peekTailEl.style.bottom = g.tail.bottom + '%';
+  peekTailEl.style.width = g.tail.width + '%';
   peekEarsEl.classList.add('show');
   peekTailEl.classList.add('show');
   catEl.classList.add('gone');
@@ -417,6 +425,9 @@ catEl.addEventListener('pointerdown', e => {
   if (phase !== 'drag' || dragging) return;
   e.stopPropagation(); e.preventDefault();
   dragging = true;
+  // the glow animation owns the transform (scale pulse) — drop it while
+  // the cat is held so it cannot fight .dragging's scale/rotate
+  catEl.classList.remove('glow');
   const s = stageRect(), c = catEl.getBoundingClientRect();
   dragOffset.x = e.clientX - c.left;
   dragOffset.y = e.clientY - c.top;
@@ -456,6 +467,7 @@ catEl.addEventListener('pointerup', e => {
     const st = ROUNDS[round].catStart;
     setCat(st.left, st.bottom);
     if (phase === 'drag') {
+      catEl.classList.add('glow'); // glow again for the retry
       playSoon('tryagain');
       lineZh.textContent = '再试一次 · 拖到树后面去';
       setTimeout(() => { if (phase === 'drag') showDragInstruction(); }, 1400);
@@ -543,12 +555,16 @@ async function runGame() {
       await onFound(myRun); if (!alive()) return;
     } else {
       // drag round: the direct teaching moment for "behind"
+      // The cat glows from the START of the round (before the instruction
+      // audio), so it is visibly the target the whole time — the glow used
+      // to be added only after ~2.7s of audio, and an early screenshot
+      // showed no glow at all.
+      catEl.classList.add('glow');
       await playLine('helpme'); if (!alive()) return;
       await playLine('word'); if (!alive()) return;
       showDragInstruction();
       positionHintArrow(); hintArrow.classList.add('show');
       phase = 'drag';
-      catEl.classList.add('glow'); // the one glowing target: the cat to drag
       startIdle();
       await waitForDrag(); if (!alive()) return;
       hintArrow.classList.remove('show');
