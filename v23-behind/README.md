@@ -40,7 +40,9 @@ word-behind / praise / yay / tryagain / finish / helpme
 ## 已验证
 
 - `node --check game.js` 通过
-- 本地 `python3 -m http.server` + curl：index.html / style.css / game.js / 两张图 / 13 个 MP3 全部 200
+- 本地 `python3 -m http.server` + curl：index.html / style.css / game.js / 两张图 / 12 个引用 MP3 全部 200（`audio/yay.mp3` 未被引用，是遗留文件）
+- `node smoke-test.mjs`：122 项全过（DOM stub + 手动触发音频 `ended`）。全程跑完 4 回合，验证了：每回合 peek 位置与 `peekGeometry()` 一致；小猫在发现句 + `Behind!` 全程保持藏起来的状态、只在表扬时跳出来；星星在发现瞬间同步点亮；结束 4/4 金星；乱点不卡死、拖错滑回原位、5 秒不动公主会提示。
+- peek 定位（round 2 修后）：按树干定位，不按树图边缘——`tree.png` 树干为 x 329–537（共 860）、树冠与树干交界在 row ~700（共 900）；耳朵中心在树干左缘内 1.2%、刚好在交界下方，尾巴尖中心在树干右缘内 0.3%、贴近地面；两处中心都在树干轮廓内，只有外沿露出，4 回合 × 横/竖屏数值验证全部通过（见 `smoke-test.mjs` 输出）。
 - 逐条核对了 8 条孩子测试的设计实现（见父级报告），但**未用真浏览器跑过**：实际渲染、拖拽手感、iOS 音频、SVG 人物长相都需在浏览器里看截图验收。
 
 ## 已知待确认

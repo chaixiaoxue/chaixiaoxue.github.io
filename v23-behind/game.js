@@ -38,11 +38,13 @@ const ZH = {
 
 /* --- rounds: tree spot + cat start spot (%, stage coords).
    Tree spots are clearly different places — pond side / flower side /
-   house side / open middle — a real (gentle) difficulty gradient. --- */
+   far-right house side / open middle — a real (gentle) difficulty
+   gradient. Round 3 sits far right (left 70), clearly separated from
+   round 2's big centre tree (left 46-72). --- */
 const ROUNDS = [
   { type: 'find', tree: { left: 20, bottom: 10, width: 22 }, catStart: { left: 62, bottom: 10 } },
   { type: 'find', tree: { left: 46, bottom: 6,  width: 26 }, catStart: { left: 18, bottom: 10 } },
-  { type: 'find', tree: { left: 62, bottom: 8,  width: 22 }, catStart: { left: 30, bottom: 10 } },
+  { type: 'find', tree: { left: 70, bottom: 12, width: 20 }, catStart: { left: 30, bottom: 10 } },
   { type: 'drag', tree: { left: 34, bottom: 10, width: 22 }, catStart: { left: 68, bottom: 10 } },
 ];
 
@@ -175,16 +177,58 @@ function foundPos(tree) {
   const left = tree.left < 40 ? tree.left + tree.width + 2 : tree.left - cw - 3;
   return { left: Math.round(left * 10) / 10, bottom: tree.bottom + 1 };
 }
+/* Trunk silhouette in tree.png (860x900), measured from the alpha channel:
+   the canopy is nearly full-width down to row ~700; below that ONLY the
+   trunk (x 329-537) is opaque. The peek bits are therefore parked on the
+   TRUNK, never on the tree image's edges (those are the canopy's far
+   edges — parking there left the ears floating in mid-air).
+   Stage is always 16:9 (letterboxed in portrait), so height conversions
+   use STAGE_AR in both orientations. */
+const TRUNK_L = 329 / 860;   // trunk left edge, fraction of tree width
+const TRUNK_R = 537 / 860;   // trunk right edge
+const TRUNK_TOP = 700 / 900; // canopy-trunk junction, fraction of tree height from top
+const STAGE_AR = 16 / 9;
+
+/* Pure geometry for the peek bits (testable, no DOM): given a tree config
+   and the cat's width (% of stage width), return both peek elements'
+   positions plus the trunk they hide behind.
+   - ears: centre just inside the trunk's LEFT edge (trunkL + 1.2), just
+     below the canopy-trunk junction (top of the ears 1.5% below it).
+     The ears clip is the top quarter of the cat (vy 0-0.25, centre
+     vy 0.125) and spans vx 0.28-0.72 (centre vx 0.50).
+   - tail-tip: centre just inside the trunk's RIGHT edge (trunkR - 0.3),
+     near the ground (centre 2% above the tree's bottom). The tail clip
+     is vx 0.78-1.0, vy 0.44-0.66 (centre vx 0.89, vy 0.55).
+   Each bit's CENTRE sits inside the trunk silhouette; only its outer part
+   pokes out past the trunk's side — that is what reads as "behind the
+   trunk" instead of floating in air. */
+function peekGeometry(tree, cw) {
+  const ch = cw * STAGE_AR;                    // cat height, % of stage height
+  const th = tree.width * (900 / 860) * STAGE_AR; // tree height, % of stage height
+  const trunkL = tree.left + TRUNK_L * tree.width;
+  const trunkR = tree.left + TRUNK_R * tree.width;
+  const junctionY = tree.bottom + (1 - TRUNK_TOP) * th; // canopy-trunk junction, % from bottom
+  const earsCX = trunkL + 1.2;
+  const earsCY = junctionY - 1.5 - 0.125 * ch;
+  const tailCX = trunkR - 0.3;
+  const tailCY = tree.bottom + 2.0;
+  return {
+    trunkL, trunkR, junctionY,
+    ears: { left: earsCX - 0.50 * cw, bottom: earsCY - 0.875 * ch, cx: earsCX, cy: earsCY },
+    tail: { left: tailCX - 0.89 * cw, bottom: tailCY - 0.45 * ch, cx: tailCX, cy: tailCY },
+  };
+}
 /* The hidden cat: the full cat fades out and only two clipped bits remain —
-   ears straddling the tree's left edge, tail-tip straddling the right edge.
-   The tree (z 6) sits above the bits (z 5), so the canopy occludes
-   everything except the parts poking out past its edges. */
+   ears peeking from the LEFT side of the trunk, tail-tip from the RIGHT
+   side, both just below/above the trunk's ends. The tree (z 6) sits above
+   the bits (z 5), so the trunk occludes everything except the parts
+   poking out past its sides. */
 function showPeek(tree) {
-  const cw = catWPct();
-  peekEarsEl.style.left = (tree.left + tree.width * 0.02 - cw * 0.5) + '%';
-  peekEarsEl.style.bottom = (tree.bottom + 1) + '%';
-  peekTailEl.style.left = (tree.left + tree.width * 0.98 - cw * 0.88) + '%';
-  peekTailEl.style.bottom = (tree.bottom + 1) + '%';
+  const g = peekGeometry(tree, catWPct());
+  peekEarsEl.style.left = g.ears.left + '%';
+  peekEarsEl.style.bottom = g.ears.bottom + '%';
+  peekTailEl.style.left = g.tail.left + '%';
+  peekTailEl.style.bottom = g.tail.bottom + '%';
   peekEarsEl.classList.add('show');
   peekTailEl.classList.add('show');
   catEl.classList.add('gone');
@@ -398,35 +442,29 @@ catEl.addEventListener('pointerup', e => {
 });
 
 /* ================= found / celebrate ================= */
-async function onFound(myRun, opts = {}) {
+// The discovery moment, for EVERY round (find and drag alike): the cat
+// STAYS hidden (peek) through the whole discovery sentence + the word —
+// the picture must match the words ("The cat is behind the tree!" while
+// the cat IS behind the tree). Only when praise starts does the cat hop
+// out ("there you are!"). The star lands synchronously at the discovery
+// moment, with the ding and the burst — not seconds later at praise.
+async function onFound(myRun) {
   const alive = () => myRun === activeRun;
   phase = 'found';
   treeEl.classList.remove('glow');
   catEl.classList.remove('glow');
-  if (!opts.stayHidden) {
-    // find rounds: the cat hops out in front of the tree, "there you are!"
-    const fp = foundPos(ROUNDS[round].tree);
-    setCat(fp.left, fp.bottom);
-    hidePeek();
-    catEl.classList.add('happy');
-  }
-  // the discovery moment: ding + stars + confetti + the sentence banner,
-  // all at once — the instant reward the child test demands
   ding();
   celebrateBurst();
   showDiscoverBanner();
+  awardStar(round); // star + ding + burst, all at the discovery instant
   await playLine('disc'); if (!alive()) return;
   await playLine('word'); if (!alive()) return;
-  if (opts.stayHidden) {
-    // drag round: the cat stayed behind the tree while the discovery
-    // sentence played (picture matches the words); it hops out for praise
-    const fp = foundPos(ROUNDS[round].tree);
-    setCat(fp.left, fp.bottom);
-    hidePeek();
-    catEl.classList.add('happy');
-    burstStars();
-  }
-  awardStar(round); // star lands the instant praise starts
+  // praise starts: the cat hops out in front of the tree, "there you are!"
+  const fp = foundPos(ROUNDS[round].tree);
+  setCat(fp.left, fp.bottom);
+  hidePeek();
+  catEl.classList.add('happy');
+  burstStars();
   await playLine('praise'); if (!alive()) return;
   catEl.classList.remove('happy');
   await sleep(1200); // hold the celebration a beat longer
@@ -491,7 +529,7 @@ async function runGame() {
       startIdle();
       await waitForDrag(); if (!alive()) return;
       hintArrow.classList.remove('show');
-      await onFound(myRun, { stayHidden: true }); if (!alive()) return;
+      await onFound(myRun); if (!alive()) return;
     }
   }
   if (!alive()) return;

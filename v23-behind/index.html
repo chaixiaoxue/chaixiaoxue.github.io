@@ -18,9 +18,13 @@
   <!-- the cat (z below tree so it can hide behind it) -->
   <div id="cat"><svg viewBox="0 0 200 200" aria-label="little cat"><use href="#catArt"/></svg></div>
 
-  <!-- peek bits: when the cat hides, ONLY these show — ears at the tree's
-       left edge, tail-tip at the right edge. The full cat is clipped away,
-       so its body can never be seen sitting beside the tree. -->
+  <!-- peek bits: when the cat hides, ONLY these show — ears peeking from
+       the LEFT side of the TRUNK, tail-tip from the RIGHT side of the
+       TRUNK (tree.png trunk is x 329-537 of 860; the canopy's far edges
+       are NOT the hiding spot). Each bit's centre sits inside the trunk
+       silhouette, only its outer part poking out — that is what reads as
+       "behind the trunk". The full cat is clipped away, so its body can
+       never be seen sitting beside the tree. -->
   <div id="peekEars" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
   <div id="peekTail" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
 

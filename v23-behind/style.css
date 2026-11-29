@@ -41,11 +41,24 @@ body {
 #cat svg { width: 100%; height: 100%; display: block; }
 #cat.dragging { transition: none; transform: scale(1.12) rotate(-4deg); cursor: grabbing; z-index: 8; }
 #cat.gone { opacity: 0; pointer-events: none; }
-/* the one glowing target during the drag round: the cat itself */
-#cat.glow { animation: catGlow 1.1s ease-in-out infinite; }
+/* the one glowing target during the drag round: the cat itself.
+   Thick, bright, clearly pulsing gold — layered drop-shadows follow the
+   cat's silhouette, so the outline hugs the whole cat instead of a faint
+   halo. Overdone on purpose: a 4-year-old must see the target instantly.
+   Filter only here — the .dragging class owns the transform. */
+#cat.glow { animation: catGlow 1s ease-in-out infinite; }
 @keyframes catGlow {
-  0%, 100% { filter: drop-shadow(0 6px 6px rgba(60,60,20,.25)) drop-shadow(0 0 0 rgba(255,200,60,0)); }
-  50% { filter: drop-shadow(0 6px 6px rgba(60,60,20,.25)) drop-shadow(0 0 26px rgba(255,200,60,.95)); }
+  0%, 100% {
+    filter: drop-shadow(0 6px 6px rgba(60,60,20,.25))
+            drop-shadow(0 0 8px rgba(255,190,0,.95))
+            drop-shadow(0 0 22px rgba(255,200,60,.85));
+  }
+  50% {
+    filter: drop-shadow(0 6px 6px rgba(60,60,20,.25))
+            drop-shadow(0 0 20px rgba(255,180,0,1))
+            drop-shadow(0 0 48px rgba(255,200,60,.95))
+            drop-shadow(0 0 80px rgba(255,220,120,.75));
+  }
 }
 #cat.happy { animation: happyBounce .55s ease infinite alternate; }
 @keyframes happyBounce {
@@ -83,10 +96,24 @@ body {
   filter: drop-shadow(0 8px 8px rgba(60,60,20,.22));
 }
 #tree img { width: 100%; height: 100%; display: block; }
-#tree.glow { animation: treeGlow 1.1s ease-in-out infinite; }
+/* the one glowing target during find rounds: the whole tree.
+   Same thick pulsing gold as the cat, plus a gentle scale pulse so the
+   hiding spot is unmistakable even in a screenshot. */
+#tree.glow { animation: treeGlow 1s ease-in-out infinite; }
 @keyframes treeGlow {
-  0%, 100% { filter: drop-shadow(0 8px 8px rgba(60,60,20,.22)) drop-shadow(0 0 0 rgba(255,200,60,0)); }
-  50% { filter: drop-shadow(0 8px 8px rgba(60,60,20,.22)) drop-shadow(0 0 26px rgba(255,200,60,.95)); }
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 8px 8px rgba(60,60,20,.22))
+            drop-shadow(0 0 8px rgba(255,190,0,.95))
+            drop-shadow(0 0 22px rgba(255,200,60,.85));
+  }
+  50% {
+    transform: scale(1.045);
+    filter: drop-shadow(0 8px 8px rgba(60,60,20,.22))
+            drop-shadow(0 0 20px rgba(255,180,0,1))
+            drop-shadow(0 0 48px rgba(255,200,60,.95))
+            drop-shadow(0 0 80px rgba(255,220,120,.75));
+  }
 }
 
 /* princess — z 7 */
