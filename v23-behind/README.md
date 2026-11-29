@@ -1,0 +1,50 @@
+# behind 原型 · v23 网页 2D 重构
+
+4 回合捉迷藏：公主 + 小猫，练 behind（后面）。按 `../rebuild-plan-v23.md` 与 `../scene-play-design-v22.md` 做。
+
+## 运行
+
+```bash
+cd v23-prototype/behind
+python3 -m http.server 8931
+# 打开 http://127.0.0.1:8931/
+```
+
+部署目标是 `https://xueluo.loc.cc/v23-behind/`，全站只用相对路径，可直接放进子目录。
+
+## 玩法流程
+
+1. 点“开始玩”（同时解锁 iOS 音频并预热全部 MP3）
+2. 每回合：公主打招呼（`Hi, little cat! Let's play hide-and-seek!`）→ 小猫跑开藏到树后面（耳朵尾巴露在外面，会扭动）→ 公主捂眼睛数数（`One, two, three! Where is the cat?`）→ 孩子点树 / 点小猫找到 → `There you are! The cat is behind the tree!` + `Behind!` + 表扬 + 星星
+3. 第 1–3 回合是“找一找”，树的位置每回合换（池塘边 / 花丛边 / 房子边）；第 4 回合是“拖一拖”：孩子把小猫拖到树后面（直接教 behind 的动作）
+4. 4 回合结束：庆祝 + behind 贴纸 + 再玩一次
+
+规则：没有选词屏、没有考试界面、没有失败（点错只说 Try again，小猫一直看得见）；同一时刻只亮一样东西；5 秒不动公主温柔再提示一次并亮出箭头；点按目标都够大；点对的瞬间立刻有叮声 + 星光 + 星星。
+
+## 美术
+
+- `images/scene.jpg`：水彩岛屿全景（图片工具生成，1600px）
+- `images/tree.png`：水彩苹果树，已用 PIL 去白底（透明底，860×900），`images/_source/` 里是原图
+- 小猫与公主：手绘 inline SVG（见 `index.html` 里的 `#catArt` / `#princessArt`）。原因：图片工具在生成这两张时上游连续失败（upstream unavailable，重试 3 次未果），按指示未再重复请求；先用 SVG 顶上，风格一致（姜黄小猫绿眼睛、彩虹裙公主），且 SVG 自带透明、可做动画。之后如需换成生成图，把同名 PNG 放进 `images/` 并把 `<use>` 换成 `<img>` 即可。
+
+## 音频（全部预录 MP3，不用手机 TTS）
+
+`audio/` 共 13 个，全部复用 v21（`~/workspace/unity-publish/pages/assets/audio/`）：
+
+intro / greet-cat / invite-behind / hide-cat / count / where-cat / disc-cat-behind-tree /
+word-behind / praise / yay / tryagain / finish / helpme
+
+- 叮声是 WebAudio 合成的短音（UI 音效，不是语音），0 延迟。
+- 缺音频的台词（没有对应 MP3）：拖一拖回合的指令句 `Put the cat behind the tree!`（现用 `helpme` + `word-behind` 顶替，配发光的树和箭头提示）；其余台词全部有录音。
+
+## 已验证
+
+- `node --check game.js` 通过
+- 本地 `python3 -m http.server` + curl：index.html / style.css / game.js / 两张图 / 13 个 MP3 全部 200
+- 逐条核对了 8 条孩子测试的设计实现（见父级报告），但**未用真浏览器跑过**：实际渲染、拖拽手感、iOS 音频、SVG 人物长相都需在浏览器里看截图验收。
+
+## 已知待确认
+
+- 小猫/公主是 SVG 手绘，未在浏览器里看过实际效果，先看截图再定要不要换生成图
+- 拖一拖的指令句缺录音（见上）
+- 第 4 回合拖拽在真机触屏上的手感待实测
