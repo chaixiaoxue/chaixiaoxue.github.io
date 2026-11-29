@@ -20,11 +20,12 @@
 
   <!-- peek bits: when the cat hides, ONLY these show — ears peeking from
        the LEFT side of the TRUNK, tail-tip from the RIGHT side of the
-       TRUNK (tree.png trunk is x 329-537 of 860; the canopy's far edges
-       are NOT the hiding spot). Each bit's centre sits inside the trunk
-       silhouette, only its outer part poking out — that is what reads as
-       "behind the trunk". The full cat is clipped away, so its body can
-       never be seen sitting beside the tree. -->
+       TRUNK. The trunk was measured row by row from tree.png alpha: the
+       clean narrow trunk is rows 750-850 (L 360-373, R 500-543); the
+       canopy hangs to row ~749 and the base flares below row 850, so a
+       single trunk box is wrong. The bits are centred on row 800 with a
+       generous margin (right ear 80 tree-px left of the trunk, tail tip
+       120 tree-px right), so the wiggle can never cover them. -->
   <div id="peekEars" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
   <div id="peekTail" class="peekBit"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#catArt"/></svg></div>
 

@@ -177,54 +177,68 @@ function foundPos(tree) {
   const left = tree.left < 40 ? tree.left + tree.width + 2 : tree.left - cw - 3;
   return { left: Math.round(left * 10) / 10, bottom: tree.bottom + 1 };
 }
-/* Trunk silhouette in tree.png (860x900), measured from the alpha channel:
-   the canopy is nearly full-width down to row ~700; below that ONLY the
-   trunk (x 329-537) is opaque. The peek bits are therefore parked on the
-   TRUNK, never on the tree image's edges (those are the canopy's far
-   edges — parking there left the ears floating in mid-air).
+/* Tree trunk, measured ROW BY ROW from tree.png alpha (alpha>10; the
+   solid core alpha>128 matches to within a few px, so these edges are real):
+     rows 700-739: canopy/branches, L 160-235 R 600-648  (WIDE, not trunk)
+     rows 740-749: transition, L 327 R 546
+     rows 750-850: clean narrow trunk, L 360-373 R 500-543
+     rows 850-899: base flare, L 328-354 R 516-537  (WIDE again)
+   The peek sits centred on row 800, in the clean band. Conservative
+   reference edges over the peek band (rows 770-830): L 366, R 509.
+   A single trunk box (x 329-537) is WRONG here: 329/537 is the BASE
+   FLARE, not the trunk at the peek rows. Anchoring the bits to that box
+   left them barely poking out past the real silhouette, so the wiggle
+   animation (+-4% of cat width) could cover them. The peek is therefore
+   anchored to the MEASURED edge at its own height, with a GENEROUS
+   margin (80px ears, 120px tail) that the wiggle cannot eat.
    Stage is always 16:9 (letterboxed in portrait), so height conversions
    use STAGE_AR in both orientations. */
-const TRUNK_L = 329 / 860;   // trunk left edge, fraction of tree width
-const TRUNK_R = 537 / 860;   // trunk right edge
-const TRUNK_TOP = 700 / 900; // canopy-trunk junction, fraction of tree height from top
+const TRUNK_L_REF = 366 / 860; // trunk left edge at the peek rows, fraction of tree width
+const TRUNK_R_REF = 509 / 860; // trunk right edge at the peek rows
+const TRUNK_TOP = 700 / 900;   // canopy-trunk junction, fraction of tree height from top
+const PEEK_ROW = 800;          // tree row the peek bits are centred on
+const EAR_MARGIN = 80 / 860;   // right ear's right edge sits this far left of trunkL
+const TAIL_MARGIN = 120 / 860; // tail tip sits this far right of trunkR
 const STAGE_AR = 16 / 9;
 
 /* Pure geometry for the peek bits (testable, no DOM): given a tree config
    and the cat's width (% of stage width), return both peek elements'
    positions plus the trunk they hide behind.
-   - ears: the WHOLE ears clip (vx 0.25-0.75, centre vx 0.50) pokes out to
-     the LEFT of the trunk. Its RIGHT edge sits just inside the trunk's
-     left edge (trunkL + 0.3), so BOTH ears + head-top are visible. The
-     old placement centred the clip ON the trunk's edge, so only the
-     left ear showed. Vertical: just below the canopy-trunk junction
-     (band top 1.5% below it). The ears clip is the top quarter of the
-     cat (vy 0-0.25, centre vy 0.125) and spans vx 0.28-0.72 for the
-     ears themselves (left ear vx 0.28-0.45, right ear vx 0.55-0.72).
-   - tail-tip: pokes out past the trunk's RIGHT edge (centre just outside
-     it, trunkR + 1.7, so the tip at vx 0.83 is clearly visible) and is
-     raised to MID-TRUNK height — clearly above the subtitle bar, never
-     at ground level where the bar covers the trunk's base. The tail clip
-     is vx 0.78-1.00, vy 0.44-0.66 (centre vx 0.89, vy 0.55); the tip
-     itself is at vx 0.83, vy 0.51, i.e. 0.06*cw left and 0.04*ch above
-     the clip centre. The tip feature's bottom edge sits at the clip
-     centre height (tailCY), so tailCY itself must clear the bar.
+   - ears: the WHOLE ears clip (vx 0.25-0.75) sits LEFT of the trunk. The
+     RIGHT ear's right edge (vx 0.72) is EAR_MARGIN (80 tree-px) left of
+     the MEASURED trunk left edge at the ear rows, so BOTH ears are fully
+     visible with a margin the wiggle cannot eat. Vertical: centred on
+     tree row 800 (the clean trunk band), i.e. the clip centre (vy 0.125)
+     sits at peekY. The ears clip is the top quarter of the cat
+     (vy 0-0.25, centre vy 0.125); the ears themselves are vx 0.28-0.72
+     (left ear vx 0.28-0.45, right ear vx 0.55-0.72).
+   - tail-tip: the tip (vx 0.83, vy 0.51) sits TAIL_MARGIN (120 tree-px)
+     right of the MEASURED trunk right edge at the tail rows, at the same
+     height as the ears (tree row 800). The tail clip is vx 0.78-1.00,
+     vy 0.44-0.66 (centre vx 0.89, vy 0.55); the tip is 0.06*cw left and
+     0.04*ch above the clip centre.
    Each bit reads as "behind the trunk" because it emerges from behind
-   the trunk's silhouette: its inner edge is occluded by the trunk. */
+   the trunk's silhouette: its inner edge is close to (but clearly clear
+   of) the trunk. */
 function peekGeometry(tree, cw) {
   const ch = cw * STAGE_AR;                    // cat height, % of stage height
   const th = tree.width * (900 / 860) * STAGE_AR; // tree height, % of stage height
-  const trunkL = tree.left + TRUNK_L * tree.width;
-  const trunkR = tree.left + TRUNK_R * tree.width;
+  const trunkL = tree.left + TRUNK_L_REF * tree.width;
+  const trunkR = tree.left + TRUNK_R_REF * tree.width;
   const junctionY = tree.bottom + (1 - TRUNK_TOP) * th; // canopy-trunk junction, % from bottom
   const midTrunkY = tree.bottom + (1 - TRUNK_TOP) * th / 2; // mid-trunk, % from bottom
-  const earsCX = trunkL + 0.3 - 0.25 * cw;   // ears-clip right edge just inside trunkL
-  const earsCY = junctionY - 1.5 - 0.125 * ch;
-  const tailCX = trunkR + 1.7;               // tail-clip centre just outside trunkR
-  const tailCY = midTrunkY;
+  // stage % from bottom at tree row PEEK_ROW (centre of the clean trunk band)
+  const peekY = tree.bottom + ((900 - PEEK_ROW) / 900) * th;
+  // ears: right ear's right edge (vx 0.72) sits EAR_MARGIN left of trunkL
+  const earRightEdge = trunkL - EAR_MARGIN * tree.width;
+  const earsLeft = earRightEdge - 0.72 * cw;
+  // tail: tip (vx 0.83, vy 0.51) sits TAIL_MARGIN right of trunkR, at peekY
+  const tipX = trunkR + TAIL_MARGIN * tree.width;
+  const tailLeft = tipX - 0.83 * cw;
   return {
-    trunkL, trunkR, junctionY, midTrunkY,
-    ears: { left: earsCX - 0.50 * cw, bottom: earsCY - 0.875 * ch, cx: earsCX, cy: earsCY },
-    tail: { left: tailCX - 0.89 * cw, bottom: tailCY - 0.45 * ch, cx: tailCX, cy: tailCY },
+    trunkL, trunkR, junctionY, midTrunkY, peekY,
+    ears: { left: earsLeft, bottom: peekY - 0.875 * ch, cx: earsLeft + 0.50 * cw, cy: peekY },
+    tail: { left: tailLeft, bottom: peekY - 0.49 * ch, cx: tailLeft + 0.89 * cw, cy: peekY - 0.04 * ch },
   };
 }
 /* The hidden cat: the full cat fades out and only two clipped bits remain —

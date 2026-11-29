@@ -333,9 +333,11 @@ check(catOut(), 'second run: cat hops out only at praise');
    must sit above these in every round. */
 const BAR_TOP = { 16: 13.0, 21: 12.0 };
 console.log('\n=== numeric peek verification (real peekGeometry) ===');
-console.log('trunk: x 329-537 of 860, junction row 700 of 900; stage 16:9');
+console.log('trunk measured row by row from tree.png alpha: clean band rows 750-850');
+console.log('reference edges over peek band rows 770-830: L 366, R 509 of 860; peek centred on row 800');
 console.log('ears clip vx 0.25-0.75 (left ear 0.28-0.45, right ear 0.55-0.72), vy 0-0.25;');
 console.log('tail clip vx 0.78-1.00 (centre 0.89), vy 0.44-0.66; tail tip at vx 0.83, vy 0.51');
+console.log('margins: right ear 80 tree-px left of trunkL; tail tip 120 tree-px right of trunkR');
 for (const cw of [16, 21]) {
   const ch = cw * 16 / 9;
   const barTop = BAR_TOP[cw];
@@ -351,15 +353,21 @@ for (const cw of [16, 21]) {
     // tail: tip point (vx 0.83, vy 0.51) and clip right of the trunk
     const tipX = tailL + 0.83 * cw, tipY = g.tail.cy + 0.04 * ch;
     const tailVisX0 = g.trunkR, tailVisX1 = tailL + 1.00 * cw;
-    console.log(`r${r + 1} tree L${tree.left} B${tree.bottom} W${tree.width} | trunk [${g.trunkL.toFixed(2)}, ${g.trunkR.toFixed(2)}] junctionY ${g.junctionY.toFixed(2)} midTrunk ${g.midTrunkY.toFixed(2)}`);
+    console.log(`r${r + 1} tree L${tree.left} B${tree.bottom} W${tree.width} | trunk [${g.trunkL.toFixed(2)}, ${g.trunkR.toFixed(2)}] peekY ${g.peekY.toFixed(2)} junctionY ${g.junctionY.toFixed(2)}`);
     console.log(`    ears clip X [${earsClipL.toFixed(2)}, ${earsClipR.toFixed(2)}] | left ear [${earL0.toFixed(2)}, ${earL1.toFixed(2)}] right ear [${earR0.toFixed(2)}, ${earR1.toFixed(2)}] (trunkL ${g.trunkL.toFixed(2)})`);
     console.log(`    tail tip (${tipX.toFixed(2)}, ${tipY.toFixed(2)}) | tip bottom (tailCY) ${g.tail.cy.toFixed(2)} | visible tail X [${tailVisX0.toFixed(2)}, ${tailVisX1.toFixed(2)}] w=${(tailVisX1 - tailVisX0).toFixed(2)}`);
-    check(approx(earsClipR, g.trunkL + 0.3, 0.05), `r${r + 1} cw${cw}: ears-clip right edge just inside trunkL (${earsClipR.toFixed(2)} vs ${g.trunkL.toFixed(2)})`);
+    // generous margins, measured from the trunk edge at the peek rows:
+    // right ear 80 tree-px left of trunkL, tail tip 120 tree-px right of trunkR
+    const earMarginStage = (80 / 860) * tree.width;
+    const tailMarginStage = (120 / 860) * tree.width;
+    check(approx(g.trunkL - earR1, earMarginStage, 0.05), `r${r + 1} cw${cw}: right ear sits ${earMarginStage.toFixed(2)}% left of trunkL (gap ${(g.trunkL - earR1).toFixed(2)})`);
+    check(g.trunkL - earR1 >= 1.5, `r${r + 1} cw${cw}: right-ear margin generous, wiggle-proof (${(g.trunkL - earR1).toFixed(2)}%)`);
     check(earL1 < g.trunkL && earR1 < g.trunkL, `r${r + 1} cw${cw}: BOTH ears fully left of trunk (L ${earL0.toFixed(1)}-${earL1.toFixed(1)}, R ${earR0.toFixed(1)}-${earR1.toFixed(1)})`);
     check(g.trunkL - earsClipL > 2, `r${r + 1} cw${cw}: whole ears clip visibly pokes out (${(g.trunkL - earsClipL).toFixed(2)}% wide)`);
-    check(g.ears.cy < g.junctionY && g.ears.cy > tree.bottom, `r${r + 1} cw${cw}: ears just below canopy-trunk junction`);
-    check(approx(g.tail.cy, g.midTrunkY, 0.01), `r${r + 1} cw${cw}: tail-tip at mid-trunk height (${g.tail.cy.toFixed(2)})`);
-    check(tipX > g.trunkR, `r${r + 1} cw${cw}: tail tip pokes out right of trunk (tipX ${tipX.toFixed(2)} > trunkR ${g.trunkR.toFixed(2)})`);
+    check(g.ears.cy < g.junctionY && g.ears.cy > tree.bottom, `r${r + 1} cw${cw}: ears in the trunk zone, below the canopy junction (peekY ${g.peekY.toFixed(2)} < junction ${g.junctionY.toFixed(2)})`);
+    check(approx(tipY, g.peekY, 0.01), `r${r + 1} cw${cw}: tail tip at the same height as the ears (peekY ${g.peekY.toFixed(2)})`);
+    check(approx(tipX - g.trunkR, tailMarginStage, 0.05), `r${r + 1} cw${cw}: tail tip sits ${tailMarginStage.toFixed(2)}% right of trunkR (gap ${(tipX - g.trunkR).toFixed(2)})`);
+    check(tipX - g.trunkR >= 2, `r${r + 1} cw${cw}: tail-tip margin generous, wiggle-proof (${(tipX - g.trunkR).toFixed(2)}%)`);
     check(tipY < g.junctionY, `r${r + 1} cw${cw}: tail tip below the junction (in the trunk zone, tipY ${tipY.toFixed(2)})`);
     check(tailVisX1 - tailVisX0 > 1.5, `r${r + 1} cw${cw}: tail-tip visibly wide right of trunk (${(tailVisX1 - tailVisX0).toFixed(2)}%)`);
     check(g.tail.cy > barTop, `r${r + 1} cw${cw}: tail-tip bottom edge above subtitle bar (${g.tail.cy.toFixed(2)} > ${barTop})`);
