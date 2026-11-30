@@ -246,8 +246,10 @@ for (let r = 0; r < 4; r++) {
     const st = dogStyle();
     check(approx(st.left, rp.left) && approx(st.bottom, rp.bottom),
       `r${r + 1} dog at rest position (left ${st.left.toFixed(2)} vs ${rp.left.toFixed(2)}, bottom ${st.bottom.toFixed(2)} vs ${rp.bottom.toFixed(2)})`);
-    check(approx(rp.bottom, rp.rockTop),
-      `r${r + 1} dog bottom = rock top (${rp.bottom.toFixed(2)} = ${rp.rockTop.toFixed(2)}) — dog sits ON the rock`);
+    check(approx(rp.bottom, rp.rockTop - rp.domeDrop * rp.rockH, 0.06),
+      `r${r + 1} dog bottom = rock top minus dome drop (${rp.bottom.toFixed(2)} = ${rp.rockTop.toFixed(2)} - ${rp.domeDrop.toFixed(3)}*${rp.rockH.toFixed(2)}) — paws on the dome surface, not floating`);
+    check(rp.domeDrop > 0.05 && rp.domeDrop < 0.15,
+      `r${r + 1} dome drop in sane range (${(rp.domeDrop * 100).toFixed(1)}% of rock height)`);
     check(dogEl.classList.contains('glow') && !rockEl.classList.contains('glow'),
       `r${r + 1} find: ONLY the dog glows (the rock does not)`);
     check(dogOnRock(), `r${r + 1} find: dog fully visible on the rock`);
@@ -373,12 +375,12 @@ for (const cw of [16, 21]) {
     const rock = T.ROUNDS[r].rock;
     const rp = T.restPosition(rock, cw);
     console.log(`r${r + 1} rock L${rock.left} B${rock.bottom} W${rock.width} | rockH ${rp.rockH.toFixed(2)} rockTop ${rp.rockTop.toFixed(2)} | dog L${rp.left} B${rp.bottom} cx ${rp.cx} cy ${rp.cy}`);
-    check(approx(rp.bottom, rp.rockTop), `r${r + 1} cw${cw}: dog bottom = rock top (${rp.bottom.toFixed(2)})`);
+    check(approx(rp.bottom, rp.rockTop - rp.domeDrop * rp.rockH, 0.06), `r${r + 1} cw${cw}: dog bottom = rock top minus dome drop (${rp.bottom.toFixed(2)})`);
     check(approx(rp.cx, rock.left + rock.width / 2), `r${r + 1} cw${cw}: dog centred on rock (cx ${rp.cx.toFixed(2)} = rock centre ${(rock.left + rock.width / 2).toFixed(2)})`);
     check(rp.left >= 0 && rp.left + cw <= 100, `r${r + 1} cw${cw}: dog horizontally inside stage`);
-    check(rp.rockTop + dogH <= 100, `r${r + 1} cw${cw}: dog top inside stage (${(rp.rockTop + dogH).toFixed(2)} <= 100)`);
-    check(rp.rockTop > barTop, `r${r + 1} cw${cw}: rock top (dog bottom) above subtitle bar (${rp.rockTop.toFixed(2)} > ${barTop})`);
-    check(rp.rockTop + dogH > 55, `r${r + 1} cw${cw}: dog top well clear of the subtitle bar (${(rp.rockTop + dogH).toFixed(2)})`);
+    check(rp.bottom + dogH <= 100, `r${r + 1} cw${cw}: dog top inside stage (${(rp.bottom + dogH).toFixed(2)} <= 100)`);
+    check(rp.bottom > barTop, `r${r + 1} cw${cw}: dog bottom (on the dome surface) above subtitle bar (${rp.bottom.toFixed(2)} > ${barTop})`);
+    check(rp.bottom + dogH > 55, `r${r + 1} cw${cw}: dog top well clear of the subtitle bar (${(rp.bottom + dogH).toFixed(2)})`);
   }
 }
 

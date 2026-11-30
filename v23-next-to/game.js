@@ -346,17 +346,41 @@ function showDragInstruction() {
 function waitForDrag() {
   return new Promise(res => { dragResolve = res; });
 }
-/* the drop zone: an expanded box around the horse's rest position beside
-   the flower (rest rect ± 12% of the horse's size, like behind's drag
-   tolerance) */
-function restRectPx(cfg) {
-  const rest = restPosition(cfg.flower, horseWPct(), cfg.side);
-  const s = stageRect();
-  const hw = horseEl.offsetWidth, hh = horseEl.offsetHeight;
-  return {
-    left: rest.left / 100 * s.width, top: s.height - (rest.bottom / 100 * s.height) - hh,
-    width: hw, height: hh,
-  };
+/* the drop zone: a pure drop test (testable, no DOM) — is the dropped
+   horse's centre in the generous "next to" zone beside the flower?
+   cxPct: horse centre x, % of stage width from the left.
+   cyPct: horse centre y, % of stage height from the BOTTOM.
+   The zone is the ground beside the flower, on BOTH sides, with a clear
+   margin — a 4-year-old drags imprecisely, so the zone is generous on
+   purpose (v22: fat-finger test, forgiving judgement):
+   - vertical: the horse must be on the ground — its centre y within half
+     a horse-height of the rest centre y. Dropping it up on the tall
+     flower's bloom does NOT count.
+   - horizontal: the centre x in a broad band beside the flower — from a
+     horse-width plus DROP_SIDE clear of the flower's edge, in to
+     DROP_EXCL short of the flower's centre axis. So a normal imprecise
+     drag that lands on the grass just left (or right) of the stem counts,
+     but dropping the horse's centre ON the flower's centre axis (standing
+     on the flower) still does NOT count.
+   On success the horse snaps to its rest position, so the final picture
+   is always the correct "next to" placement — the zone only decides
+   whether the drag counts, not where the horse ends up.
+   (The old zone was the rest rect ±12% of the horse's size — about ±25px
+   around the rest centre. The real browser showed two normal drags fail
+   in it; only a pixel-precise third one succeeded. That is too strict
+   for a 4-year-old.) */
+const HORSE_AR = 240 / 200; // horse aspect-ratio (width / height)
+const DROP_SIDE = 10; // % of stage width, how far beside the flower the zone reaches
+const DROP_EXCL = 3;  // % of stage width, exclusion around the flower centre axis
+const DROP_V = 0.5;   // fraction of horse height, vertical tolerance around rest centre y
+function dropHit(flower, horseWidthPct, cxPct, cyPct) {
+  const horseH = horseWidthPct / HORSE_AR * STAGE_AR; // horse height, % of stage height
+  const restCy = flower.bottom + horseH / 2;          // rest centre y, % from bottom
+  const fc = flower.left + flower.width / 2;          // flower centre x
+  const inY = Math.abs(cyPct - restCy) <= DROP_V * horseH;
+  const leftBand = cxPct >= flower.left - horseWidthPct - DROP_SIDE && cxPct <= fc - DROP_EXCL;
+  const rightBand = cxPct >= fc + DROP_EXCL && cxPct <= flower.left + flower.width + horseWidthPct + DROP_SIDE;
+  return inY && (leftBand || rightBand);
 }
 let dragOffset = { x: 0, y: 0 };
 horseEl.addEventListener('pointerdown', e => {
@@ -391,10 +415,9 @@ horseEl.addEventListener('pointerup', e => {
   dragging = false;
   horseEl.classList.remove('dragging');
   const s = stageRect(), c = horseEl.getBoundingClientRect();
-  const r = restRectPx(ROUNDS[round]);
-  const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
-  const inside = cx > r.left - r.width * 0.12 && cx < r.left + r.width + r.width * 0.12 &&
-                 cy > r.top - r.height * 0.12 && cy < r.top + r.height + r.height * 0.12;
+  const cxPct = (c.left + c.width / 2) / s.width * 100;
+  const cyPct = 100 - (c.top + c.height / 2) / s.height * 100; // centre y, % from bottom
+  const inside = dropHit(ROUNDS[round].flower, horseWPct(), cxPct, cyPct);
   if (inside && phase === 'drag' && dragResolve) {
     const res = dragResolve; dragResolve = null;
     stopIdle(); hintArrow.classList.remove('show');

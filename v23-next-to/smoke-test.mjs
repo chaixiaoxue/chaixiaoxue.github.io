@@ -153,7 +153,7 @@ vm.createContext(sandbox);
 const src = readFileSync(join(DIR, 'game.js'), 'utf8');
 const hook = `
 ;globalThis.__test = {
-  restPosition, ROUNDS, LINES, REST_GAP,
+  restPosition, dropHit, ROUNDS, LINES, REST_GAP,
   get phase() { return phase; },
   get round() { return round; },
   get stars() { return stars; },
@@ -308,6 +308,54 @@ check(T.stars === 4, `end: stars = 4 (got ${T.stars})`);
 check([...starsEl.children].every(s => s.classList.contains('earned') && s.textContent === '★'),
   'end: all 4 star slots filled gold');
 check(!T.celebrateOverlay.classList.contains('hidden'), 'end: celebrate overlay shown');
+
+/* ================= dropHit unit checks ================= */
+/* The drag round is round 4 (flower L74 B10 W14, horse on the LEFT).
+   The zone must be generous: a normal imprecise drag that lands on the
+   grass beside the flower counts, but dropping ON the flower centre
+   (or up on the bloom) still does NOT count. */
+console.log('\n=== dropHit unit checks (drag round: flower L74 B10 W14, horse 16%) ===');
+{
+  const f = T.ROUNDS[3].flower;
+  const rest = T.restPosition(f, 16, 'left');
+  const restCx = rest.left + 16 / 2;              // 63
+  const horseH = 16 / 1.2 * (16 / 9);            // 23.7% of stage height
+  const restCy = f.bottom + horseH / 2;           // 21.85% from bottom
+  const fc = f.left + f.width / 2;               // 81 (flower centre / stem)
+  console.log(`rest centre (${restCx}, ${restCy.toFixed(2)}), flower centre x ${fc}, horseH ${horseH.toFixed(2)}`);
+  console.log(`left band [${f.left - 16 - 10}, ${fc - 3}], right band [${fc + 3}, ${f.left + f.width + 16 + 10}], cy in [${(restCy - 0.5 * horseH).toFixed(1)}, ${(restCy + 0.5 * horseH).toFixed(1)}]`);
+  // accept: the canonical spot, and generous imprecise drops beside the flower
+  check(T.dropHit(f, 16, restCx, restCy) === true, `dropHit: rest centre (${restCx}, ${restCy.toFixed(1)}) hits`);
+  check(T.dropHit(f, 16, 77, restCy) === true, `dropHit: grass just LEFT of the stem (77, ${restCy.toFixed(1)}) hits — the real-browser drop that wrongly failed`);
+  check(T.dropHit(f, 16, 85, restCy) === true, `dropHit: grass just RIGHT of the stem (85, ${restCy.toFixed(1)}) hits`);
+  check(T.dropHit(f, 16, 50, restCy) === true, `dropHit: far left but beside the flower (50, ${restCy.toFixed(1)}) hits (generous)`);
+  check(T.dropHit(f, 16, 90, restCy) === true, `dropHit: far right but beside the flower (90, ${restCy.toFixed(1)}) hits (generous)`);
+  check(T.dropHit(f, 16, restCx, 30) === true, `dropHit: slightly high (63, 30) hits — snaps down to the ground`);
+  check(T.dropHit(f, 16, restCx, 12) === true, `dropHit: slightly low (63, 12) hits`);
+  // reject: ON the flower, up on the bloom, or far away
+  check(T.dropHit(f, 16, fc, restCy) === false, `dropHit: ON the flower centre (${fc}, ${restCy.toFixed(1)}) misses — must stay rejected`);
+  check(T.dropHit(f, 16, 80, restCy) === false, `dropHit: just inside the exclusion zone (80, ${restCy.toFixed(1)}) misses`);
+  check(T.dropHit(f, 16, fc, 46) === false, `dropHit: ON the bloom (${fc}, 46) misses — too high AND on the centre`);
+  check(T.dropHit(f, 16, 77, 46) === false, `dropHit: up by the bloom, left side (77, 46) misses — too high`);
+  check(T.dropHit(f, 16, 40, restCy) === false, `dropHit: far away left (40, ${restCy.toFixed(1)}) misses`);
+  check(T.dropHit(f, 16, restCx, 50) === false, `dropHit: far above (63, 50) misses`);
+  check(T.dropHit(f, 16, restCx, 2) === false, `dropHit: below ground level (63, 2) misses`);
+  // the other side works too (round 1 flower L14, horse on the RIGHT)
+  const f1 = T.ROUNDS[0].flower;
+  const rest1 = T.restPosition(f1, 16, 'right');
+  const restCx1 = rest1.left + 16 / 2;
+  check(T.dropHit(f1, 16, restCx1, restCy) === true, `dropHit r1: rest centre (${restCx1}, ${restCy.toFixed(1)}) hits`);
+  check(T.dropHit(f1, 16, 10, restCy) === true, `dropHit r1: grass left of the flower (10, ${restCy.toFixed(1)}) hits`);
+  check(T.dropHit(f1, 16, 21, restCy) === false, `dropHit r1: ON the flower centre (21, ${restCy.toFixed(1)}) misses`);
+  // portrait (horse 19%): the same flower, wider horse — bands still work
+  const restP = T.restPosition(f, 19, 'left');
+  const restCxP = restP.left + 19 / 2;
+  const horseHP = 19 / 1.2 * (16 / 9);
+  const restCyP = f.bottom + horseHP / 2;
+  check(T.dropHit(f, 19, restCxP, restCyP) === true, `dropHit portrait: rest centre (${restCxP}, ${restCyP.toFixed(1)}) hits`);
+  check(T.dropHit(f, 19, 77, restCyP) === true, `dropHit portrait: just left of the stem (77, ${restCyP.toFixed(1)}) hits`);
+  check(T.dropHit(f, 19, fc, restCyP) === false, `dropHit portrait: ON the flower centre (${fc}, ${restCyP.toFixed(1)}) misses`);
+}
 
 /* ================= robustness: random taps + idle prompt ================= */
 console.log('\n=== robustness: random taps + idle prompt ===');

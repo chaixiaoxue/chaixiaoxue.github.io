@@ -180,19 +180,38 @@ function stageRect() { return stage.getBoundingClientRect(); }
 /* Pure geometry for the dog's rest position ON the rock (testable, no DOM):
    the dog sits on top of the rock, fully visible — its bottom edge is the
    rock's top edge, and it is centred on the rock's horizontal centre.
-   Rock height (% stage height) = width / ROCK_AR * STAGE_AR. */
+   Rock height (% stage height) = width / ROCK_AR * STAGE_AR.
+
+   THE ROCK IS A DOME, not a flat platform: its visible top peaks at the
+   centre (y=4 in the viewBox) and falls away toward the sides. The dog
+   sits centred on the rock, so its paws land at rock-fraction 0.5 ±
+   0.2*dw/rock.width — where the dome surface is BELOW the div's top edge.
+   Measured in headless Chromium (per-column paw-to-rock-surface gap,
+   measure_gap.py): with the dog's bottom on the div top edge, the paws
+   float 7-10% of the rock height above the surface (mean 17-18px) — the
+   real browser shows grass between paws and rock. The dome drop at the
+   paw positions fits drop ≈ 0.12 * dw / rock.width (fraction of
+   rock height): a wider rock (or narrower dog) puts the paws nearer the
+   peak, so less drop. So the dog's bottom sits domeDrop * rockH BELOW
+   the rock's top edge: the paws land on the dome surface, and the belly
+   overlaps the peak by a couple of px — which reads as "sitting", not
+   floating. (The old pixel check compared against the flat div-top line
+   = the peak, so it "passed" while the paws floated; see README.) */
+const DOME_SLOPE = 0.12; // fitted from the measured dome drop (see above)
 function restPosition(rock, dw) {
   const dogH = dw * STAGE_AR;                    // dog height, % of stage height (aspect 1)
   const rockH = rock.width / ROCK_AR * STAGE_AR; // rock height, % of stage height
-  // round to 1 decimal everywhere, so bottom === rockTop exactly
-  // (an unrounded rockTop vs a rounded bottom differed by up to 0.05)
+  // round to 1 decimal everywhere (an unrounded rockTop vs a rounded
+  // bottom differed by up to 0.05)
   const rockTop = Math.round((rock.bottom + rockH) * 10) / 10; // rock's top edge, % from bottom
+  const domeDrop = DOME_SLOPE * dw / rock.width; // dome drop at the paws, fraction of rockH
+  const bottom = Math.round((rockTop - domeDrop * rockH) * 10) / 10; // paws on the dome surface
   return {
-    rockH, rockTop, dogH,
+    rockH, rockTop, dogH, domeDrop,
     left: Math.round((rock.left + rock.width / 2 - dw / 2) * 10) / 10,
-    bottom: rockTop,
+    bottom,
     cx: Math.round((rock.left + rock.width / 2) * 10) / 10, // dog centre x, % from left
-    cy: Math.round((rockTop + dogH / 2) * 10) / 10,          // dog centre y, % from bottom
+    cy: Math.round((bottom + dogH / 2) * 10) / 10,          // dog centre y, % from bottom
   };
 }
 /* Pure drop test (testable, no DOM): is the dropped dog's centre inside
