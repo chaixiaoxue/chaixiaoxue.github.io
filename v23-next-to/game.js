@@ -353,9 +353,15 @@ function waitForDrag() {
    The zone is the ground beside the flower, on BOTH sides, with a clear
    margin — a 4-year-old drags imprecisely, so the zone is generous on
    purpose (v22: fat-finger test, forgiving judgement):
-   - vertical: the horse must be on the ground — its centre y within half
-     a horse-height of the rest centre y. Dropping it up on the tall
-     flower's bloom does NOT count.
+   - vertical: ASYMMETRIC on purpose. A child grabs the horse anywhere
+     (head, feet, belly), so where the centre lands depends on the grab
+     point as much as on the aim — grabbing the feet and dropping the
+     pointer near the grass puts the centre up to ~a horse-height above
+     the rest centre. So the zone reaches almost a full horse-height ABOVE
+     the rest centre (DROP_V_UP). Below it stays tight (DROP_V_DOWN): the
+     drag clamp already keeps the horse on the stage, so a centre below
+     the ground still does NOT count. Dropping it up on the tall flower's
+     bloom (cy ~46) still does NOT count.
    - horizontal: the centre x in a broad band beside the flower — from a
      horse-width plus DROP_SIDE clear of the flower's edge, in to
      DROP_EXCL short of the flower's centre axis. So a normal imprecise
@@ -365,19 +371,23 @@ function waitForDrag() {
    On success the horse snaps to its rest position, so the final picture
    is always the correct "next to" placement — the zone only decides
    whether the drag counts, not where the horse ends up.
-   (The old zone was the rest rect ±12% of the horse's size — about ±25px
-   around the rest centre. The real browser showed two normal drags fail
-   in it; only a pixel-precise third one succeeded. That is too strict
-   for a 4-year-old.) */
+   (History: the first zone was the rest rect ±12% (~±25px) — two normal
+   drags failed in the real browser, only a pixel-precise third one
+   succeeded. The second zone widened it to x [48,78]/[84,114], y
+   [10.0,33.7] — but a normal drag to the grass just left of the stem
+   STILL failed: its centre y landed above 33.7 (grab-point offset), and
+   its centre x sat 1px from the band edge. So this third zone widens
+   decisively in both axes: y up to 43.2, x out to [42,79]/[83,120].) */
 const HORSE_AR = 240 / 200; // horse aspect-ratio (width / height)
-const DROP_SIDE = 10; // % of stage width, how far beside the flower the zone reaches
-const DROP_EXCL = 3;  // % of stage width, exclusion around the flower centre axis
-const DROP_V = 0.5;   // fraction of horse height, vertical tolerance around rest centre y
+const DROP_SIDE = 16; // % of stage width, how far beside the flower the zone reaches
+const DROP_EXCL = 2;  // % of stage width, exclusion around the flower centre axis
+const DROP_V_UP = 0.9;   // fraction of horse height, how far ABOVE rest centre y the centre may be
+const DROP_V_DOWN = 0.5; // fraction of horse height, how far BELOW rest centre y the centre may be
 function dropHit(flower, horseWidthPct, cxPct, cyPct) {
   const horseH = horseWidthPct / HORSE_AR * STAGE_AR; // horse height, % of stage height
   const restCy = flower.bottom + horseH / 2;          // rest centre y, % from bottom
   const fc = flower.left + flower.width / 2;          // flower centre x
-  const inY = Math.abs(cyPct - restCy) <= DROP_V * horseH;
+  const inY = cyPct >= restCy - DROP_V_DOWN * horseH && cyPct <= restCy + DROP_V_UP * horseH;
   const leftBand = cxPct >= flower.left - horseWidthPct - DROP_SIDE && cxPct <= fc - DROP_EXCL;
   const rightBand = cxPct >= fc + DROP_EXCL && cxPct <= flower.left + flower.width + horseWidthPct + DROP_SIDE;
   return inY && (leftBand || rightBand);

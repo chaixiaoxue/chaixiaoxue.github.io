@@ -154,6 +154,7 @@ const src = readFileSync(join(DIR, 'game.js'), 'utf8');
 const hook = `
 ;globalThis.__test = {
   restPosition, dropHit, ROUNDS, LINES, REST_GAP,
+  DROP_SIDE, DROP_EXCL, DROP_V_UP, DROP_V_DOWN,
   get phase() { return phase; },
   get round() { return round; },
   get stars() { return stars; },
@@ -323,7 +324,7 @@ console.log('\n=== dropHit unit checks (drag round: flower L74 B10 W14, horse 16
   const restCy = f.bottom + horseH / 2;           // 21.85% from bottom
   const fc = f.left + f.width / 2;               // 81 (flower centre / stem)
   console.log(`rest centre (${restCx}, ${restCy.toFixed(2)}), flower centre x ${fc}, horseH ${horseH.toFixed(2)}`);
-  console.log(`left band [${f.left - 16 - 10}, ${fc - 3}], right band [${fc + 3}, ${f.left + f.width + 16 + 10}], cy in [${(restCy - 0.5 * horseH).toFixed(1)}, ${(restCy + 0.5 * horseH).toFixed(1)}]`);
+  console.log(`left band [${f.left - 16 - T.DROP_SIDE}, ${fc - T.DROP_EXCL}], right band [${fc + T.DROP_EXCL}, ${f.left + f.width + 16 + T.DROP_SIDE}], cy in [${(restCy - T.DROP_V_DOWN * horseH).toFixed(1)}, ${(restCy + T.DROP_V_UP * horseH).toFixed(1)}]`);
   // accept: the canonical spot, and generous imprecise drops beside the flower
   check(T.dropHit(f, 16, restCx, restCy) === true, `dropHit: rest centre (${restCx}, ${restCy.toFixed(1)}) hits`);
   check(T.dropHit(f, 16, 77, restCy) === true, `dropHit: grass just LEFT of the stem (77, ${restCy.toFixed(1)}) hits — the real-browser drop that wrongly failed`);
@@ -332,6 +333,16 @@ console.log('\n=== dropHit unit checks (drag round: flower L74 B10 W14, horse 16
   check(T.dropHit(f, 16, 90, restCy) === true, `dropHit: far right but beside the flower (90, ${restCy.toFixed(1)}) hits (generous)`);
   check(T.dropHit(f, 16, restCx, 30) === true, `dropHit: slightly high (63, 30) hits — snaps down to the ground`);
   check(T.dropHit(f, 16, restCx, 12) === true, `dropHit: slightly low (63, 12) hits`);
+  // NEW (third widening, 2026-11-30): the widened edges — an ordinary
+  // imprecise drag to the grass just left of the stem, centre a bit above
+  // / well above / a bit below the rest centre, and drops further out,
+  // all count. The well-above case (77, 41) is the ordinary drag that
+  // failed in the real browser (centre y above the old 33.7 cap).
+  check(T.dropHit(f, 16, 77, 32) === true, `dropHit: grass just LEFT of the stem, a bit high (77, 32) hits`);
+  check(T.dropHit(f, 16, 77, 41) === true, `dropHit: grass just LEFT of the stem, well above rest (77, 41) hits — the ordinary drag that failed before`);
+  check(T.dropHit(f, 16, 77, 14) === true, `dropHit: grass just LEFT of the stem, a bit low (77, 14) hits`);
+  check(T.dropHit(f, 16, 45, restCy) === true, `dropHit: further left (45, ${restCy.toFixed(1)}) hits — widened band`);
+  check(T.dropHit(f, 16, 110, restCy) === true, `dropHit: further right (110, ${restCy.toFixed(1)}) hits — widened band`);
   // reject: ON the flower, up on the bloom, or far away
   check(T.dropHit(f, 16, fc, restCy) === false, `dropHit: ON the flower centre (${fc}, ${restCy.toFixed(1)}) misses — must stay rejected`);
   check(T.dropHit(f, 16, 80, restCy) === false, `dropHit: just inside the exclusion zone (80, ${restCy.toFixed(1)}) misses`);
@@ -340,6 +351,10 @@ console.log('\n=== dropHit unit checks (drag round: flower L74 B10 W14, horse 16
   check(T.dropHit(f, 16, 40, restCy) === false, `dropHit: far away left (40, ${restCy.toFixed(1)}) misses`);
   check(T.dropHit(f, 16, restCx, 50) === false, `dropHit: far above (63, 50) misses`);
   check(T.dropHit(f, 16, restCx, 2) === false, `dropHit: below ground level (63, 2) misses`);
+  // the new outer / top edges still reject
+  check(T.dropHit(f, 16, 41, restCy) === false, `dropHit: just outside the widened left band (41, ${restCy.toFixed(1)}) misses`);
+  check(T.dropHit(f, 16, 121, restCy) === false, `dropHit: just outside the widened right band (121, ${restCy.toFixed(1)}) misses`);
+  check(T.dropHit(f, 16, 77, 44) === false, `dropHit: just above the widened top edge (77, 44) misses — still below the bloom`);
   // the other side works too (round 1 flower L14, horse on the RIGHT)
   const f1 = T.ROUNDS[0].flower;
   const rest1 = T.restPosition(f1, 16, 'right');
