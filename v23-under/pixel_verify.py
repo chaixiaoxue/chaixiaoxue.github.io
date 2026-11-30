@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Pixel-verify the under prototype's hidden state with a real headless
+Chromium (renders the actual HTML/CSS/SVG, unlike the DOM stub).
+
+For each round 0-3:
+  - set up the hidden state via the game's own setupRound/showPeek
+  - screenshot (peek shown) and a baseline (peek hidden)
+  - pixel_check.py then diffs them and counts bird-blue pixels that
+    appear ONLY with the peek shown, below the canopy edge.
+
+Usage: python3 pixel_verify.py [outdir]
+Writes outdir/peek_r{N}.png, outdir/base_r{N}.png and prints counts.
+Own ports (other words are built in parallel): HTTP 8132, CDP 9232.
+"""
+import base64, json, subprocess, sys, time, urllib.request
+from pathlib import Path
+
+import websocket  # websocket-client
+
+CHROME = str(Path.home() / ".cache/ms-playwright/chromium_headless_shell-1255"
+             / "chrome-headless-shell-linux64" / "chrome-headless-shell")
+URL = "http://localhost:8132/index.html"
+WIN = "1280,720"
+
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/peek-verify-under")
+OUT.mkdir(parents=True, exist_ok=True)
+
+# ---- launch chrome headless shell with remote debugging ----
+chrome = subprocess.Popen([
+    CHROME, "--headless", "--no-sandbox", "--disable-gpu",
+    "--hide-scrollbars", f"--window-size={WIN}",
+    "--remote-debugging-port=9232", "--remote-debugging-address=127.0.0.1",
+    "about:blank",
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+try:
+    # wait for devtools http endpoint
+    target = None
+    for _ in range(50):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:9232/json/list", timeout=1) as r:
+                targets = json.load(r)
+            pages = [t for t in targets if t.get("type") == "page"]
+            if pages:
+                target = pages[0]
+                break
+        except Exception:
+            pass
+        time.sleep(0.2)
+    if not target:
+        raise RuntimeError("devtools endpoint did not come up")
+
+    ws = websocket.create_connection(target["webSocketDebuggerUrl"], timeout=30)
+    mid = [0]
+
+    def send(method, params=None):
+        mid[0] += 1
+        i = mid[0]
+        ws.send(json.dumps({"id": i, "method": method, "params": params or {}}))
+        while True:
+            msg = json.loads(ws.recv())
+            if msg.get("id") == i:
+                if "error" in msg:
+                    raise RuntimeError(f"{method}: {msg['error']}")
+                return msg.get("result", {})
+
+    def evaluate(expr):
+        res = send("Runtime.evaluate", {"expression": expr, "returnByValue": True})
+        if res.get("exceptionDetails"):
+            raise RuntimeError(f"eval {expr[:80]!r}: {res['exceptionDetails']}")
+        return res.get("result", {}).get("value")
+
+    def screenshot(name):
+        res = send("Page.captureScreenshot", {"format": "png"})
+        data = base64.b64decode(res["data"])
+        p = OUT / name
+        p.write_bytes(data)
+        return p
+
+    send("Page.enable")
+    send("Runtime.enable")
+    send("Emulation.setDeviceMetricsOverride",
+         {"width": 1280, "height": 720, "deviceScaleFactor": 1, "mobile": False})
+    send("Page.navigate", {"url": URL})
+    # wait for load
+    for _ in range(100):
+        msg = json.loads(ws.recv())
+        if msg.get("method") == "Page.loadEventFired":
+            break
+    time.sleep(0.5)
+    print("peekBirdGeometry:", evaluate("typeof peekBirdGeometry"))
+    print("ROUNDS:", evaluate("JSON.stringify(ROUNDS)"))
+
+    # deterministic: stop the peek pulse animation for measurement,
+    # and hide the start overlay so the stage is fully visible
+    evaluate("document.querySelectorAll('.peekBit').forEach(el=>el.style.animation='none')")
+    evaluate("document.getElementById('startOverlay').classList.add('hidden')")
+    evaluate("document.getElementById('celebrateOverlay').classList.add('hidden')")
+
+    for r in range(4):
+        # baseline: umbrella placed, peek hidden.
+        # NOTE: setupRound moves the umbrella with a 1s CSS transition, so the
+        # baseline must wait for the umbrella to SETTLE — otherwise the
+        # umbrella is mid-move and the diff picks up scene/umbrella edge
+        # pixels as false positives. 1.3s > the 1s transition.
+        evaluate(f"setupRound({r}); hidePeek();")
+        time.sleep(1.3)
+        screenshot(f"base_r{r}.png")
+        # hidden state: peek shown (the game's own showPeek)
+        evaluate(f"showPeek(ROUNDS[{r}].umbrella);")
+        time.sleep(0.5)
+        screenshot(f"peek_r{r}.png")
+        print(f"round {r}: baseline + peek screenshots saved")
+    ws.close()
+finally:
+    chrome.terminate()
+    try:
+        chrome.wait(timeout=5)
+    except Exception:
+        chrome.kill()
+print("done ->", OUT)

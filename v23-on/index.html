@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>彩虹小岛 · on 爬高高</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <img id="scene" src="images/scene.jpg" alt="" draggable="false">
+
+  <!-- decoy tap zones (invisible) -->
+  <div class="zone" id="zone-pond" data-spot="pond"></div>
+  <div class="zone" id="zone-house" data-spot="house"></div>
+  <div class="zone" id="zone-bush" data-spot="bush"></div>
+
+  <!-- the rock (z below the dog — the dog sits ON TOP of it) -->
+  <div id="rock"><svg viewBox="0 0 280 200" aria-label="rock"><use href="#rockArt"/></svg></div>
+
+  <!-- the dog (z above the rock so it sits visibly on top, never hidden) -->
+  <div id="dog"><svg viewBox="0 0 200 200" aria-label="little dog"><use href="#dogArt"/></svg></div>
+
+  <!-- the princess -->
+  <div id="princess">
+    <svg viewBox="0 0 200 260" aria-label="Rainbow Princess"><use href="#princessArt"/></svg>
+    <div id="coverEyes"><span></span><span></span></div>
+  </div>
+
+  <div id="hintArrow">▼</div>
+
+  <div id="stars"><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span></div>
+
+  <!-- parent settings: no visible icon (a child must not tap it by accident).
+       Long-press this corner for 3 seconds; a faint ring fills while holding. -->
+  <div id="parentZone" aria-label="parent settings, long press 3 seconds"><div class="lpRing"></div></div>
+
+  <div id="subtitle">
+    <div id="line-en"></div>
+    <div id="line-zh"></div>
+  </div>
+
+  <!-- discovery banner: the teaching sentence, held on screen through the
+       whole celebration so the picture and the words match -->
+  <div id="discoverBanner"><span class="db-en">The dog is <b>on</b> the rock!</span><span class="db-zh">小狗在石头上！</span></div>
+
+  <div id="startOverlay">
+    <div class="startCard">
+      <div class="startPrincess"><svg viewBox="0 0 200 260"><use href="#princessArt"/></svg></div>
+      <div class="startTitle">彩虹小岛 · 爬高高</div>
+      <div class="startSub">Rainbow Island · Climb High</div>
+      <button id="startBtn">开始玩</button>
+      <div class="startNote">给 4 岁小朋友 · 今晚练 on（上面）</div>
+    </div>
+  </div>
+
+  <div id="celebrateOverlay" class="hidden">
+    <div class="celCard">
+      <div class="celStars">★★★★</div>
+      <div class="celTitle">Great job!</div>
+      <div class="celSub">都找到啦！小狗最爱跟你玩爬高高</div>
+      <div class="sticker">
+        <svg viewBox="0 0 200 200"><use href="#dogArt"/></svg>
+        <div class="stickerWord">on</div>
+        <div class="stickerZh">上面</div>
+      </div>
+      <div class="celNote">贴纸 +1 · on 收集到贴纸册啦</div>
+      <button id="againBtn">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="parentPanel" class="hidden">
+    <div class="ppTitle">家长设置</div>
+    <div class="ppRow">今晚练的词：<b>on · 上面</b></div>
+    <div class="ppRow"><button id="voiceToggle">声音：开</button></div>
+    <div class="ppRow"><button id="replayLineBtn">重播当前句子</button></div>
+    <div class="ppRow"><button id="restartBtn">从头再玩</button></div>
+    <button id="ppClose">关闭</button>
+  </div>
+
+  <div id="burst"></div>
+</div>
+
+<!-- ======== character art (hand-drawn SVG, same style: bright, round, smiling) ======== -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="dogArt" viewBox="0 0 200 200">
+  <!-- wagging tail -->
+  <path d="M148 156 C178 148 188 116 168 100" fill="none" stroke="#c97b2e" stroke-width="15" stroke-linecap="round">
+    <animateTransform attributeName="transform" type="rotate" values="-8 148 156; 10 148 156; -8 148 156" dur="1.1s" repeatCount="indefinite"/>
+  </path>
+  <!-- body (sitting) -->
+  <ellipse cx="100" cy="142" rx="54" ry="48" fill="#e8913a"/>
+  <ellipse cx="100" cy="150" rx="32" ry="30" fill="#fff3e0"/>
+  <!-- spots on the back -->
+  <ellipse cx="76" cy="112" rx="12" ry="8" fill="#c97b2e" opacity="0.7"/>
+  <ellipse cx="122" cy="106" rx="10" ry="7" fill="#c97b2e" opacity="0.7"/>
+  <!-- hind paws (reach the bottom of the viewBox, so the div's bottom
+       edge IS the dog's paws — the rest math puts the paws on the rock) -->
+  <ellipse cx="60" cy="189" rx="19" ry="10" fill="#e8913a"/>
+  <ellipse cx="140" cy="189" rx="19" ry="10" fill="#e8913a"/>
+  <!-- front legs -->
+  <rect x="76" y="150" width="17" height="47" rx="8" fill="#e8913a"/>
+  <rect x="107" y="150" width="17" height="47" rx="8" fill="#e8913a"/>
+  <!-- floppy ears -->
+  <path d="M60 44 C44 52 40 84 48 104 C56 112 66 104 66 88 L68 52 Z" fill="#8d5a2b"/>
+  <path d="M140 44 C156 52 160 84 152 104 C144 112 134 104 134 88 L132 52 Z" fill="#8d5a2b"/>
+  <path d="M62 58 C54 64 52 82 56 94 C60 98 65 92 65 82 L66 62 Z" fill="#a9743f"/>
+  <path d="M138 58 C146 64 148 82 144 94 C140 98 135 92 135 82 L134 62 Z" fill="#a9743f"/>
+  <!-- head -->
+  <circle cx="100" cy="72" r="47" fill="#e8913a"/>
+  <!-- head tuft -->
+  <path d="M84 30 q4 -8 8 0" stroke="#c97b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M98 28 q4 -8 8 0" stroke="#c97b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 30 q4 -8 8 0" stroke="#c97b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="80" cy="68" r="10" fill="#fff"/>
+  <circle cx="80" cy="68" r="6" fill="#4e342e"/>
+  <circle cx="80" cy="68" r="3" fill="#141414"/>
+  <circle cx="82.5" cy="65.5" r="1.8" fill="#fff"/>
+  <circle cx="120" cy="68" r="10" fill="#fff"/>
+  <circle cx="120" cy="68" r="6" fill="#4e342e"/>
+  <circle cx="120" cy="68" r="3" fill="#141414"/>
+  <circle cx="122.5" cy="65.5" r="1.8" fill="#fff"/>
+  <!-- blush -->
+  <circle cx="66" cy="86" r="7" fill="#f7a8b8" opacity="0.55"/>
+  <circle cx="134" cy="86" r="7" fill="#f7a8b8" opacity="0.55"/>
+  <!-- snout -->
+  <ellipse cx="100" cy="90" rx="24" ry="15" fill="#f7d9a8"/>
+  <ellipse cx="100" cy="82" rx="10" ry="7" fill="#4e342e"/>
+  <path d="M100 89 Q100 98 92 96 M100 89 Q100 98 108 96" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- happy tongue -->
+  <path d="M93 100 q7 12 14 0 q-2 12 -7 12 q-5 0 -7 -12 Z" fill="#f06292"/>
+</symbol>
+
+<symbol id="rockArt" viewBox="0 0 280 200">
+  <!-- rounded grey-brown boulder, wider than tall (aspect 1.4).
+       The boulder fills the viewBox top to bottom (y 4-196), so the div's
+       top edge IS the rock's visible top — the rest math puts the dog's
+       paws exactly on it. (First version started at y 44, which left a
+       ~50px gap and the dog visibly floated above the rock.) -->
+  <path d="M28 172 C12 152 10 116 30 88 C50 56 88 4 140 4 C192 4 230 56 250 88 C270 116 268 152 252 172 C240 188 210 196 140 196 C70 196 40 188 28 172 Z" fill="#9a938a"/>
+  <!-- darker base -->
+  <path d="M28 172 C40 188 70 196 140 196 C210 196 240 188 252 172 C246 184 210 190 140 190 C70 190 34 184 28 172 Z" fill="#7d766c"/>
+  <!-- sunlit top-left highlight -->
+  <ellipse cx="96" cy="70" rx="52" ry="22" fill="#b5aea2" opacity="0.7"/>
+  <!-- speckles -->
+  <circle cx="180" cy="88" r="6" fill="#7d766c" opacity="0.6"/>
+  <circle cx="208" cy="120" r="5" fill="#7d766c" opacity="0.6"/>
+  <circle cx="66" cy="120" r="5" fill="#7d766c" opacity="0.6"/>
+  <circle cx="140" cy="146" r="4" fill="#7d766c" opacity="0.5"/>
+  <!-- gentle smile (everything on the island smiles) -->
+  <circle cx="112" cy="104" r="5" fill="#6b645a"/>
+  <circle cx="168" cy="104" r="5" fill="#6b645a"/>
+  <path d="M124 120 Q140 130 156 120" stroke="#6b645a" stroke-width="4" fill="none" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="princessArt" viewBox="0 0 200 260">
+  <!-- braids -->
+  <path d="M62 70 C48 110 52 150 46 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M138 70 C152 110 148 150 154 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <circle cx="46" cy="184" r="7" fill="#ff5a5a"/>
+  <circle cx="154" cy="184" r="7" fill="#ff5a5a"/>
+  <!-- back hair -->
+  <circle cx="100" cy="66" r="46" fill="#8d5a2b"/>
+  <!-- legs + shoes -->
+  <rect x="86" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <rect x="102" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <ellipse cx="90" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <ellipse cx="110" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <!-- rainbow dress -->
+  <clipPath id="dressClip"><path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z"/></clipPath>
+  <g clip-path="url(#dressClip)">
+    <rect x="50" y="108" width="100" height="20" fill="#ff5a5a"/>
+    <rect x="50" y="128" width="100" height="20" fill="#ff9f1c"/>
+    <rect x="50" y="148" width="100" height="20" fill="#ffd60a"/>
+    <rect x="50" y="168" width="100" height="20" fill="#4caf50"/>
+    <rect x="50" y="188" width="100" height="20" fill="#2196f3"/>
+    <rect x="50" y="208" width="100" height="18" fill="#9b5de5"/>
+  </g>
+  <path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/>
+  <path d="M84 108 Q100 122 116 108 L116 100 L84 100 Z" fill="#fff"/>
+  <!-- left arm (down) -->
+  <rect x="56" y="112" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(12 62 112)"/>
+  <circle cx="52" cy="166" r="8" fill="#ffd9b3"/>
+  <!-- right arm (waving) + star wand -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-6 138 122; 14 138 122; -6 138 122" dur="0.9s" repeatCount="indefinite"/>
+    <rect x="132" y="76" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(-38 138 122)"/>
+    <circle cx="152" cy="72" r="8" fill="#ffd9b3"/>
+    <line x1="152" y1="72" x2="168" y2="48" stroke="#8d5a2b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M168 36 L171 44 L179 44 L173 49 L175 57 L168 52 L161 57 L163 49 L157 44 L165 44 Z" fill="#ffd60a" stroke="#ff9f1c" stroke-width="1.5"/>
+  </g>
+  <!-- face -->
+  <circle cx="100" cy="66" r="40" fill="#ffd9b3"/>
+  <!-- bangs -->
+  <path d="M62 64 Q64 26 100 24 Q136 26 138 64 Q120 46 100 46 Q80 46 62 64 Z" fill="#8d5a2b"/>
+  <!-- crown -->
+  <path d="M76 30 L82 12 L90 26 L100 8 L110 26 L118 12 L124 30 Z" fill="#ffca28" stroke="#f59e0b" stroke-width="1.5"/>
+  <circle cx="100" cy="22" r="3" fill="#ff5a5a"/>
+  <!-- eyes -->
+  <circle cx="84" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="116" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="86" cy="64" r="2" fill="#fff"/>
+  <circle cx="118" cy="64" r="2" fill="#fff"/>
+  <path d="M76 58 q8 -4 14 0 M110 58 q8 -4 14 0" stroke="#3e2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- cheeks + smile -->
+  <circle cx="72" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <circle cx="128" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <path d="M90 86 Q100 94 110 86" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+</defs>
+</svg>
+
+<script src="game.js"></script>
+</body>
+</html>

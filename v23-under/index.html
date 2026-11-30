@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>彩虹小岛 · under 躲雨</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <img id="scene" src="images/scene.jpg" alt="" draggable="false">
+
+  <!-- decoy tap zones (invisible) -->
+  <div class="zone" id="zone-pond" data-spot="pond"></div>
+  <div class="zone" id="zone-house" data-spot="house"></div>
+  <div class="zone" id="zone-bush" data-spot="bush"></div>
+
+  <!-- the bird (z below umbrella so it can hide under it) -->
+  <div id="bird"><svg viewBox="0 0 200 200" aria-label="little bird"><use href="#birdArt"/></svg></div>
+
+  <!-- peek head: when the bird hides, ONLY this shows — its head + beak
+       peeking from BELOW the canopy's bottom edge. This is a DEDICATED
+       simple symbol (#peekBirdArt), drawn from scratch with a transparent
+       background and NO clip-path: four rounds of tuning the old
+       clipped-copy peek all failed in the real browser (clip-path
+       referencing a clipPath inside a zero-size hidden SVG renders
+       unpredictably). The peek is a plain div parked with a visible gap
+       below the canopy edge, so it can never be swallowed by the
+       umbrella. -->
+  <div id="peekBird" class="peekBit"><svg viewBox="0 0 200 120" aria-hidden="true"><use href="#peekBirdArt"/></svg></div>
+
+  <!-- the umbrella (z above bird): hand-drawn inline SVG, no image file.
+       Canopy dome occupies the top 55% of the div (rim at y=110 of 200);
+       pole + handle below. -->
+  <div id="umbrella"><svg viewBox="0 0 200 200" aria-label="umbrella">
+    <!-- canopy: 4 coloured panels radiating from the ferrule -->
+    <path d="M100 22 L10 110 A90 90 0 0 1 36.4 46.4 Z" fill="#ff5a5a"/>
+    <path d="M100 22 L36.4 46.4 A90 90 0 0 1 100 20 Z" fill="#ff9f1c"/>
+    <path d="M100 22 L100 20 A90 90 0 0 1 163.6 46.4 Z" fill="#ffd60a"/>
+    <path d="M100 22 L163.6 46.4 A90 90 0 0 1 190 110 Z" fill="#4caf50"/>
+    <!-- dome outline + rim -->
+    <path d="M10 110 A90 90 0 0 1 190 110" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <line x1="10" y1="110" x2="190" y2="110" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <!-- ferrule knob -->
+    <circle cx="100" cy="16" r="6" fill="#ffd60a" stroke="#f59e0b" stroke-width="1.5"/>
+    <!-- pole + J-handle -->
+    <line x1="100" y1="110" x2="100" y2="180" stroke="#8d5a2b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M100 180 q0 14 -13 13 q-11 0 -11 -9" fill="none" stroke="#8d5a2b" stroke-width="6" stroke-linecap="round"/>
+  </svg></div>
+
+  <!-- the princess -->
+  <div id="princess">
+    <svg viewBox="0 0 200 260" aria-label="Rainbow Princess"><use href="#princessArt"/></svg>
+    <div id="coverEyes"><span></span><span></span></div>
+  </div>
+
+  <div id="hintArrow">▼</div>
+
+  <div id="stars"><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span></div>
+
+  <!-- parent settings: no visible icon (a child must not tap it by accident).
+       Long-press this corner for 3 seconds; a faint ring fills while holding. -->
+  <div id="parentZone" aria-label="parent settings, long press 3 seconds"><div class="lpRing"></div></div>
+
+  <div id="subtitle">
+    <div id="line-en"></div>
+    <div id="line-zh"></div>
+  </div>
+
+  <!-- discovery banner: the teaching sentence, held on screen through the
+       whole celebration so the picture and the words match -->
+  <div id="discoverBanner"><span class="db-en">The bird is <b>under</b> the umbrella!</span><span class="db-zh">小鸟在伞下面！</span></div>
+
+  <div id="startOverlay">
+    <div class="startCard">
+      <div class="startPrincess"><svg viewBox="0 0 200 260"><use href="#princessArt"/></svg></div>
+      <div class="startTitle">彩虹小岛 · 捉迷藏</div>
+      <div class="startSub">Rainbow Island · Hide and Seek</div>
+      <button id="startBtn">开始玩</button>
+      <div class="startNote">给 4 岁小朋友 · 今晚练 under（下面）</div>
+    </div>
+  </div>
+
+  <div id="celebrateOverlay" class="hidden">
+    <div class="celCard">
+      <div class="celStars">★★★★</div>
+      <div class="celTitle">Great job!</div>
+      <div class="celSub">都找到啦！小鸟最爱跟你玩捉迷藏</div>
+      <div class="sticker">
+        <svg viewBox="0 0 200 200"><use href="#birdArt"/></svg>
+        <div class="stickerWord">under</div>
+        <div class="stickerZh">下面</div>
+      </div>
+      <div class="celNote">贴纸 +1 · under 收集到贴纸册啦</div>
+      <button id="againBtn">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="parentPanel" class="hidden">
+    <div class="ppTitle">家长设置</div>
+    <div class="ppRow">今晚练的词：<b>under · 下面</b></div>
+    <div class="ppRow"><button id="voiceToggle">声音：开</button></div>
+    <div class="ppRow"><button id="replayLineBtn">重播当前句子</button></div>
+    <div class="ppRow"><button id="restartBtn">从头再玩</button></div>
+    <button id="ppClose">关闭</button>
+  </div>
+
+  <div id="burst"></div>
+</div>
+
+<!-- ======== character art (hand-drawn SVG, same style: bright, round, smiling) ======== -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<!-- peek symbol: dedicated, simple, NO clip-path. One self-contained
+     drawing (#peekBirdArt: bird head + beak + a bit of body in a 200x120
+     drawing) so it cannot be cut wrong by a clip or a <use> shadow tree. -->
+<symbol id="peekBirdArt" viewBox="0 0 200 120">
+  <!-- bit of body below the head -->
+  <path d="M30 118 A70 46 0 0 1 170 118 Z" fill="#42a5f5"/>
+  <!-- head -->
+  <circle cx="100" cy="58" r="46" fill="#42a5f5"/>
+  <path d="M90 16 q5 -9 10 0 q5 -9 10 0" stroke="#1e88e5" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="82" cy="56" r="9" fill="#fff"/>
+  <circle cx="82" cy="56" r="4.5" fill="#263238"/>
+  <circle cx="84" cy="54" r="1.8" fill="#fff"/>
+  <circle cx="120" cy="56" r="9" fill="#fff"/>
+  <circle cx="120" cy="56" r="4.5" fill="#263238"/>
+  <circle cx="122" cy="54" r="1.8" fill="#fff"/>
+  <!-- blush -->
+  <circle cx="68" cy="74" r="6" fill="#f7a8b8" opacity="0.55"/>
+  <circle cx="134" cy="74" r="6" fill="#f7a8b8" opacity="0.55"/>
+  <!-- beak + smile -->
+  <path d="M136 50 L164 58 L136 68 Z" fill="#ff9800"/>
+  <path d="M94 76 Q100 82 108 76" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="birdArt" viewBox="0 0 200 200">
+  <!-- tail feathers -->
+  <path d="M42 128 q-16 2 -22 14 M46 140 q-14 6 -18 16" stroke="#1e88e5" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <!-- body -->
+  <circle cx="102" cy="128" r="56" fill="#42a5f5"/>
+  <ellipse cx="102" cy="146" rx="30" ry="20" fill="#fff8e1"/>
+  <!-- wing (flutters) -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-8 62 130; 10 62 130; -8 62 130" dur="1.2s" repeatCount="indefinite"/>
+    <ellipse cx="62" cy="130" rx="18" ry="28" fill="#1e88e5" transform="rotate(-15 62 130)"/>
+  </g>
+  <!-- feet -->
+  <ellipse cx="84" cy="186" rx="12" ry="6" fill="#ff9800"/>
+  <ellipse cx="122" cy="186" rx="12" ry="6" fill="#ff9800"/>
+  <!-- head -->
+  <circle cx="102" cy="66" r="44" fill="#42a5f5"/>
+  <path d="M92 26 q5 -10 10 0 q5 -10 10 0" stroke="#1e88e5" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="86" cy="64" r="9" fill="#fff"/>
+  <circle cx="86" cy="64" r="4.5" fill="#263238"/>
+  <circle cx="88" cy="62" r="1.8" fill="#fff"/>
+  <circle cx="120" cy="64" r="9" fill="#fff"/>
+  <circle cx="120" cy="64" r="4.5" fill="#263238"/>
+  <circle cx="122" cy="62" r="1.8" fill="#fff"/>
+  <!-- blush -->
+  <circle cx="72" cy="82" r="6" fill="#f7a8b8" opacity="0.55"/>
+  <circle cx="132" cy="82" r="6" fill="#f7a8b8" opacity="0.55"/>
+  <!-- beak + smile -->
+  <path d="M138 60 L164 68 L138 78 Z" fill="#ff9800"/>
+  <path d="M96 84 Q102 90 110 84" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="princessArt" viewBox="0 0 200 260">
+  <!-- braids -->
+  <path d="M62 70 C48 110 52 150 46 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M138 70 C152 110 148 150 154 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <circle cx="46" cy="184" r="7" fill="#ff5a5a"/>
+  <circle cx="154" cy="184" r="7" fill="#ff5a5a"/>
+  <!-- back hair -->
+  <circle cx="100" cy="66" r="46" fill="#8d5a2b"/>
+  <!-- legs + shoes -->
+  <rect x="86" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <rect x="102" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <ellipse cx="90" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <ellipse cx="110" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <!-- rainbow dress -->
+  <clipPath id="dressClip"><path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z"/></clipPath>
+  <g clip-path="url(#dressClip)">
+    <rect x="50" y="108" width="100" height="20" fill="#ff5a5a"/>
+    <rect x="50" y="128" width="100" height="20" fill="#ff9f1c"/>
+    <rect x="50" y="148" width="100" height="20" fill="#ffd60a"/>
+    <rect x="50" y="168" width="100" height="20" fill="#4caf50"/>
+    <rect x="50" y="188" width="100" height="20" fill="#2196f3"/>
+    <rect x="50" y="208" width="100" height="18" fill="#9b5de5"/>
+  </g>
+  <path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/>
+  <path d="M84 108 Q100 122 116 108 L116 100 L84 100 Z" fill="#fff"/>
+  <!-- left arm (down) -->
+  <rect x="56" y="112" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(12 62 112)"/>
+  <circle cx="52" cy="166" r="8" fill="#ffd9b3"/>
+  <!-- right arm (waving) + star wand -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-6 138 122; 14 138 122; -6 138 122" dur="0.9s" repeatCount="indefinite"/>
+    <rect x="132" y="76" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(-38 138 122)"/>
+    <circle cx="152" cy="72" r="8" fill="#ffd9b3"/>
+    <line x1="152" y1="72" x2="168" y2="48" stroke="#8d5a2b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M168 36 L171 44 L179 44 L173 49 L175 57 L168 52 L161 57 L163 49 L157 44 L165 44 Z" fill="#ffd60a" stroke="#ff9f1c" stroke-width="1.5"/>
+  </g>
+  <!-- face -->
+  <circle cx="100" cy="66" r="40" fill="#ffd9b3"/>
+  <!-- bangs -->
+  <path d="M62 64 Q64 26 100 24 Q136 26 138 64 Q120 46 100 46 Q80 46 62 64 Z" fill="#8d5a2b"/>
+  <!-- crown -->
+  <path d="M76 30 L82 12 L90 26 L100 8 L110 26 L118 12 L124 30 Z" fill="#ffca28" stroke="#f59e0b" stroke-width="1.5"/>
+  <circle cx="100" cy="22" r="3" fill="#ff5a5a"/>
+  <!-- eyes -->
+  <circle cx="84" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="116" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="86" cy="64" r="2" fill="#fff"/>
+  <circle cx="118" cy="64" r="2" fill="#fff"/>
+  <path d="M76 58 q8 -4 14 0 M110 58 q8 -4 14 0" stroke="#3e2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- cheeks + smile -->
+  <circle cx="72" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <circle cx="128" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <path d="M90 86 Q100 94 110 86" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+</defs>
+</svg>
+
+<script src="game.js"></script>
+</body>
+</html>
