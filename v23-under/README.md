@@ -74,3 +74,5 @@ python3 -m http.server 8132
 - 拖一拖的指令句缺录音（见上：`Quick, little bird! Hide under the umbrella!` 无 MP3，用 helpme + word-under + sent 顶替）
 - 伞面橙色面板较窄（楔形），真机截图上看一眼是否需要加宽
 - 第 4 回合拖拽在真机触屏上的手感待实测；竖屏未在浏览器里测过（需真机确认）
+
+- 2026-12-06：发光 keyframes（birdGlow、umbrellaGlow）去掉了 transform: scale 脉动，只剩 drop-shadow 光晕呼吸——小鸟和伞发光时不再变大变小、位置不动。

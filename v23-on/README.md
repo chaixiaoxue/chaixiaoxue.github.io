@@ -65,3 +65,5 @@ disc-dog-on-rock / word-on / praise / tryagain / finish / helpme
 - 拖一拖的指令句缺录音（见上）
 - 第 4 回合拖拽在真机触屏上的手感待实测
 - 竖屏未在浏览器里测过（只做了数值验证），需真机确认
+
+- 2026-12-06：发光 keyframe（dogGlow）去掉了 transform: scale 脉动，只剩 drop-shadow 光晕呼吸——小狗发光时不再变大变小、位置不动（rockGlow 本来就只有光晕脉动，未改）。

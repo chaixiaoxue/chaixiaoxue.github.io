@@ -68,3 +68,5 @@ python3 -m http.server 8135
 - 拖一拖的指令句缺录音（见上）；`sent-front-house.mp3` 说的是 horse、不是 dog，已从流程里拿掉，等重录后再用
 - 第 4 回合拖拽在真机触屏上的手感待实测
 - 竖屏只做了数值验证（狗宽 21% 的公式与横屏同一条代码路径），未在浏览器里看过竖屏渲染
+
+- 2026-12-06：发光 keyframe（dogGlow）去掉了 transform: scale 脉动，只剩 drop-shadow 光晕呼吸——小狗发光时不再变大变小、位置不动（houseGlow 本来就只有背景金色脉动，未改）。

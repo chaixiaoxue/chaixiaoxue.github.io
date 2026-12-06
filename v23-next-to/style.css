@@ -1,3 +1,44 @@
+/* v23 art tokens — see ../art-style-v23.md + ../art-tokens-v23.css.
+ * Colours below are var(--...) references; the values live in :root.
+ * Do not add a new hex colour here — add it to the token file first. */
+:root {
+  /* 60% 主底色 — 天空 / 草地 / 纸白，占画面大头 */
+  --sky: #aee3ff;        /* 天空淡蓝，现 scene.jpg 天空 */
+  --sky-pale: #dff3ff;   /* 天空浅蓝，渐变下半 */
+  --grass: #cdeec2;      /* 草地淡绿，现 scene.jpg 草地 */
+  --stage: #bfe8ff;      /* 舞台底色，现 #stage 背景 */
+  --paper: #fff8eb;      /* 水彩纸白，卡片 / 遮罩底 */
+  --paper-warm: #fff3d6; /* 浅暖纸，关键词高亮底 */
+
+  /* 30% 材质中灰 — 雪山 / 树 / 路 / 木头，撑住质感 */
+  --mountain: #9fb8c8;   /* 雪山蓝灰 */
+  --leaf: #7cb87c;       /* 树叶水彩绿 */
+  --path: #f2d8a7;       /* 沙土路暖米 */
+  --wood: #c89b6a;       /* 风化旧木棕 */
+  --pond: #6fb7e8;       /* 池塘水蓝（只作小面积水面，不铺满） */
+  --ink-soft: #8d7b68;   /*  muted 棕灰，副文案 / 中文行 */
+  --ink-body: #6d5c4d;   /* 正文棕灰 */
+
+  /* 10% 点睛色 — 一屏只许一个暖焦点，别处全部安静 */
+  --sun: #ffb300;        /* 太阳金：星星 / 发光 / 按钮主色，唯一发光色 */
+  --sun-deep: #ff8f00;   /* 发光最亮一档，现 glow 里的 #ffb300 / #ffbe00 区间 */
+  --roof: #e85a4f;       /* 屋顶红，现 scene.jpg 小房子红瓦 */
+  --title: #e65100;      /* 标题橙，现 .startTitle / .celTitle */
+  --cta-end: #ff7b54;    /* 按钮渐变下端，现 #startBtn */
+  --cta-shadow: #d84315; /* 按钮底边，现 #startBtn 阴影 */
+  --keyword: #d81b60;    /* 关键词玫红，现 .w.kw / .stickerWord / .db-en b */
+  --flower: #f27aa8;     /* 花粉，只作小花点缀，不作大面积 */
+  --skin: #ffd9b3;       /* 肤色，现公主遮眼 / 皮肤 */
+
+  /* 文字与描边 — 不用纯黑 */
+  --ink: #4a3226;        /* 主文字深棕，现 #line-en */
+  --shadow-ink: rgba(60, 60, 20, .25); /* 接触阴影，现 drop-shadow 里的值 */
+
+  /* 发光 — 全游戏只用这一套金，别再发明第二种发光色 */
+  --glow: rgba(255, 190, 0, 1);
+  --glow-soft: rgba(255, 200, 60, .9);
+}
+
 /* v23 next-to prototype — hand-painted watercolor island, landscape-first.
    Adapted from behind: same stage, subtitle, stars, overlays, parent
    corner. Differences: NO hiding in this word — the horse stands fully
@@ -8,7 +49,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; }
 body {
-  background: linear-gradient(#aee3ff, #dff3ff 55%, #cdeec2);
+  background: linear-gradient(var(--sky), var(--sky-pale) 55%, var(--grass));
   font-family: "Baloo 2", "Comic Sans MS", "Chalkboard SE", "PingFang SC", "Microsoft YaHei", sans-serif;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   display: flex; align-items: center; justify-content: center;
@@ -19,7 +60,7 @@ body {
   width: min(100vw, 177.78vh);
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #bfe8ff;
+  background: var(--stage);
   box-shadow: 0 8px 40px rgba(60, 90, 140, .35);
 }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
@@ -43,7 +84,7 @@ body {
   left: 62%; bottom: 10%;
   transition: left 1s cubic-bezier(.34,1.4,.5,1), bottom 1s cubic-bezier(.34,1.4,.5,1), transform .3s ease, opacity .3s ease;
   cursor: pointer; touch-action: none;
-  filter: drop-shadow(0 6px 6px rgba(60,60,20,.25));
+  filter: drop-shadow(0 6px 6px var(--shadow-ink));
 }
 #horse svg { width: 100%; height: 100%; display: block; }
 /* the horse is drawn facing right (toward the flower when it stands on
@@ -62,14 +103,12 @@ body {
 #horse.glow { animation: horseGlow 1s ease-in-out infinite; }
 @keyframes horseGlow {
   0%, 100% {
-    transform: scale(1);
-    filter: drop-shadow(0 6px 6px rgba(60,60,20,.25))
+    filter: drop-shadow(0 6px 6px var(--shadow-ink))
             drop-shadow(0 0 10px rgba(255,215,90,.95))
             drop-shadow(0 0 28px rgba(255,200,60,.9));
   }
   50% {
-    transform: scale(1.07);
-    filter: drop-shadow(0 6px 6px rgba(60,60,20,.25))
+    filter: drop-shadow(0 6px 6px var(--shadow-ink))
             drop-shadow(0 0 22px rgba(255,190,0,1))
             drop-shadow(0 0 54px rgba(255,205,70,.95))
             drop-shadow(0 0 90px rgba(255,225,130,.8));
@@ -97,13 +136,11 @@ body {
 #flower.glow { animation: flowerGlow 1s ease-in-out infinite; }
 @keyframes flowerGlow {
   0%, 100% {
-    transform: scale(1);
     filter: drop-shadow(0 8px 8px rgba(60,60,20,.22))
             drop-shadow(0 0 8px rgba(255,190,0,.95))
             drop-shadow(0 0 22px rgba(255,200,60,.85));
   }
   50% {
-    transform: scale(1.045);
     filter: drop-shadow(0 8px 8px rgba(60,60,20,.22))
             drop-shadow(0 0 20px rgba(255,180,0,1))
             drop-shadow(0 0 48px rgba(255,200,60,.95))
@@ -117,7 +154,7 @@ body {
   width: 15%; aspect-ratio: 200 / 260;
   left: 4%; bottom: 3%;
   transition: left 1s ease, transform .3s ease;
-  filter: drop-shadow(0 6px 6px rgba(60,60,20,.25));
+  filter: drop-shadow(0 6px 6px var(--shadow-ink));
 }
 #princess svg { width: 100%; height: 100%; display: block; }
 #princess.hop { animation: hop .5s ease; }
@@ -130,14 +167,14 @@ body {
   display: flex; justify-content: space-between; opacity: 0; transition: opacity .25s ease;
   pointer-events: none;
 }
-#coverEyes span { width: 34%; aspect-ratio: 1; border-radius: 50%; background: #ffd9b3; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); }
+#coverEyes span { width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--skin); box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); }
 #princess.counting #coverEyes { opacity: 1; }
 
 /* hint arrow */
 #hintArrow {
   position: absolute; z-index: 8;
   left: 26%; top: 8%;
-  font-size: clamp(28px, 5vw, 56px); color: #ffb300;
+  font-size: clamp(28px, 5vw, 56px); color: var(--sun);
   text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(0,0,0,.25);
   opacity: 0; pointer-events: none;
   animation: arrowBob .8s ease-in-out infinite;
@@ -151,7 +188,7 @@ body {
   display: flex; gap: .4em; font-size: clamp(26px, 4.2vw, 44px); line-height: 1;
 }
 #stars .star { color: rgba(255,255,255,.85); text-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .2s ease; }
-#stars .star.earned { color: #ffb300; animation: starPop .5s cubic-bezier(.34,1.6,.5,1); }
+#stars .star.earned { color: var(--sun); animation: starPop .5s cubic-bezier(.34,1.6,.5,1); }
 @keyframes starPop { 0% { transform: scale(.3) rotate(-40deg); } 70% { transform: scale(1.4) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
 
 /* parent settings corner: invisible until held; a faint ring fills over 3s */
@@ -176,13 +213,13 @@ body {
   width: min(76%, 900px); min-height: 40px;
   background: rgba(255,255,255,.93); border-radius: 22px;
   padding: 5px 16px 4px; text-align: center;
-  box-shadow: 0 4px 16px rgba(60,60,20,.25);
+  box-shadow: 0 4px 16px var(--shadow-ink);
 }
-#line-en { font-size: clamp(16px, 2.6vw, 28px); font-weight: 700; color: #4a3226; line-height: 1.2; }
+#line-en { font-size: clamp(16px, 2.6vw, 28px); font-weight: 700; color: var(--ink); line-height: 1.2; }
 #line-en .w { opacity: .35; transition: opacity .15s ease, color .15s ease; padding: 0 .06em; border-radius: .2em; }
-#line-en .w.on { opacity: 1; color: #e65100; background: #fff3d6; }
-#line-en .w.kw { color: #d81b60; }
-#line-zh { font-size: clamp(10px, 1.5vw, 15px); color: #8d7b68; margin-top: 1px; }
+#line-en .w.on { opacity: 1; color: var(--title); background: var(--paper-warm); }
+#line-en .w.kw { color: var(--keyword); }
+#line-zh { font-size: clamp(10px, 1.5vw, 15px); color: var(--ink-soft); margin-top: 1px; }
 
 /* overlays */
 #startOverlay, #celebrateOverlay {
@@ -199,42 +236,42 @@ body {
 }
 .startPrincess { width: clamp(110px, 20vh, 170px); margin: 0 auto; }
 .startPrincess svg { width: 100%; display: block; }
-.startTitle { font-size: clamp(26px, 4.6vw, 46px); font-weight: 800; color: #e65100; margin-top: 6px; }
-.startSub { font-size: clamp(14px, 2.2vw, 22px); color: #8d7b68; margin-top: 2px; }
+.startTitle { font-size: clamp(26px, 4.6vw, 46px); font-weight: 800; color: var(--title); margin-top: 6px; }
+.startSub { font-size: clamp(14px, 2.2vw, 22px); color: var(--ink-soft); margin-top: 2px; }
 #startBtn, #againBtn {
   margin-top: 16px; font-family: inherit; cursor: pointer;
   font-size: clamp(22px, 3.6vw, 34px); font-weight: 800; color: #fff;
-  background: linear-gradient(#ffb300, #ff7b54); border: none; border-radius: 999px;
-  padding: .45em 1.6em; box-shadow: 0 6px 0 #d84315, 0 10px 18px rgba(0,0,0,.25);
+  background: linear-gradient(var(--sun), var(--cta-end)); border: none; border-radius: 999px;
+  padding: .45em 1.6em; box-shadow: 0 6px 0 var(--cta-shadow), 0 10px 18px rgba(0,0,0,.25);
 }
-#startBtn:active, #againBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d84315; }
-.startNote { margin-top: 12px; font-size: clamp(12px, 1.8vw, 17px); color: #8d7b68; }
+#startBtn:active, #againBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--cta-shadow); }
+.startNote { margin-top: 12px; font-size: clamp(12px, 1.8vw, 17px); color: var(--ink-soft); }
 
-.celStars { font-size: clamp(34px, 6vw, 58px); color: #ffb300; text-shadow: 0 3px 0 #fff, 0 5px 12px rgba(0,0,0,.2); }
-.celTitle { font-size: clamp(28px, 5vw, 48px); font-weight: 800; color: #e65100; }
-.celSub { font-size: clamp(14px, 2.2vw, 22px); color: #6d5c4d; margin-top: 2px; }
+.celStars { font-size: clamp(34px, 6vw, 58px); color: var(--sun); text-shadow: 0 3px 0 #fff, 0 5px 12px rgba(0,0,0,.2); }
+.celTitle { font-size: clamp(28px, 5vw, 48px); font-weight: 800; color: var(--title); }
+.celSub { font-size: clamp(14px, 2.2vw, 22px); color: var(--ink-body); margin-top: 2px; }
 .sticker {
   width: clamp(120px, 22vh, 180px); margin: 14px auto 4px;
-  background: #fff; border: 5px solid #ffb300; border-radius: 50%;
+  background: #fff; border: 5px solid var(--sun); border-radius: 50%;
   padding: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.2);
 }
 .sticker svg { width: 100%; display: block; }
-.stickerWord { font-size: clamp(18px, 3vw, 28px); font-weight: 800; color: #d81b60; margin-top: -6px; }
-.stickerZh { font-size: clamp(13px, 2vw, 18px); color: #8d7b68; }
-.celNote { margin-top: 8px; font-size: clamp(13px, 2vw, 19px); color: #6d5c4d; }
+.stickerWord { font-size: clamp(18px, 3vw, 28px); font-weight: 800; color: var(--keyword); margin-top: -6px; }
+.stickerZh { font-size: clamp(13px, 2vw, 18px); color: var(--ink-soft); }
+.celNote { margin-top: 8px; font-size: clamp(13px, 2vw, 19px); color: var(--ink-body); }
 
 /* parent panel */
 #parentPanel {
   position: absolute; z-index: 21; top: 12%; left: 3%;
   background: rgba(255,255,255,.96); border-radius: 18px; padding: 16px 18px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: clamp(14px, 2vw, 19px); color: #4a3226;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: clamp(14px, 2vw, 19px); color: var(--ink);
   max-width: 70%;
 }
-.ppTitle { font-weight: 800; margin-bottom: 8px; color: #e65100; }
+.ppTitle { font-weight: 800; margin-bottom: 8px; color: var(--title); }
 .ppRow { margin: 8px 0; }
 .ppRow button, #ppClose {
   font-family: inherit; font-size: 1em; cursor: pointer;
-  border: 2px solid #ffb300; background: #fff8e1; border-radius: 999px; padding: .3em 1em;
+  border: 2px solid var(--sun); background: var(--paper); border-radius: 999px; padding: .3em 1em;
 }
 #ppClose { margin-top: 8px; }
 
@@ -243,21 +280,21 @@ body {
   position: absolute; z-index: 14; left: 50%; top: 9%;
   transform: translate(-50%, -10px) scale(.92);
   max-width: 92%;
-  background: rgba(255,255,255,.96); border: 4px solid #ffb300; border-radius: 28px;
+  background: rgba(255,255,255,.96); border: 4px solid var(--sun); border-radius: 28px;
   padding: .35em 1.1em .45em; text-align: center;
   box-shadow: 0 8px 24px rgba(90,60,20,.35);
   opacity: 0; pointer-events: none;
   transition: opacity .3s ease, transform .3s cubic-bezier(.34,1.6,.5,1);
 }
 #discoverBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-#discoverBanner .db-en { display: block; font-size: clamp(17px, 3.4vw, 38px); font-weight: 800; color: #4a3226; line-height: 1.2; }
-#discoverBanner .db-en b { color: #d81b60; }
-#discoverBanner .db-zh { display: block; font-size: clamp(12px, 1.9vw, 20px); color: #8d7b68; margin-top: 2px; }
+#discoverBanner .db-en { display: block; font-size: clamp(17px, 3.4vw, 38px); font-weight: 800; color: var(--ink); line-height: 1.2; }
+#discoverBanner .db-en b { color: var(--keyword); }
+#discoverBanner .db-zh { display: block; font-size: clamp(12px, 1.9vw, 20px); color: var(--ink-soft); margin-top: 2px; }
 
 /* star burst */
 #burst { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
 .burstStar {
-  position: absolute; color: #ffb300; font-size: 30px;
+  position: absolute; color: var(--sun); font-size: 30px;
   text-shadow: 0 0 8px #fff, 0 2px 4px rgba(0,0,0,.2);
   animation: burstFly .8s ease-out forwards;
 }

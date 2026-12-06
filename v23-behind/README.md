@@ -52,3 +52,5 @@ word-behind / praise / yay / tryagain / finish / helpme
 - 小猫/公主是 SVG 手绘，未在浏览器里看过实际效果，先看截图再定要不要换生成图
 - 拖一拖的指令句缺录音（见上）
 - 第 4 回合拖拽在真机触屏上的手感待实测
+
+- 2026-12-06：发光 keyframes（catGlow、treeGlow）去掉了 transform: scale 脉动，只剩 drop-shadow 光晕呼吸——树和猫发光时不再变大变小、位置不动。
