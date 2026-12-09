@@ -70,13 +70,13 @@ const CAM_DIST = WORLD_H / (2 * Math.tan(THREE.MathUtils.degToRad(19)));
 const CAM_HOME = new THREE.Vector3(WORLD_W / 2, WORLD_H / 2, CAM_DIST);
 
 /* parallax: the camera drifts with the pointer / device tilt. Amplitude
-   ±1.2 x / ±0.45 y — the foreground (princess, tree) shifts ~4% / ~3% of
-   the stage width against the backdrop edge-to-edge, clearly visible but
-   still gentle (lerped, no motion sickness). The old ±0.35/±0.18 moved
-   the princess only ~1.2% and read as flat. The backdrop is oversized
-   (22 x 12.4) so its edges never show at full amplitude. */
-const PARALLAX_X = 1.2, PARALLAX_Y = 0.45;
-const BACKDROP_W = 22, BACKDROP_H = 12.4;
+   ±6.0 x / ±1.2 y — measured in the browser, ±1.2 moved the tree only
+   9.4px (0.49% of a 1920px screen), far too subtle; ±6.0 gives roughly
+   5x that (~45px, ~2.4%), clearly visible but still gentle (lerped, no
+   motion sickness). The backdrop is oversized (30 x 16) so its edges
+   never show at full amplitude. */
+const PARALLAX_X = 6.0, PARALLAX_Y = 1.2;
+const BACKDROP_W = 30, BACKDROP_H = 16;
 
 /* trunk measurements from tree.png alpha — same numbers as the 2D game
    (see behind/game.js): clean trunk band rows 480-530, L 284 R 382 of
@@ -870,16 +870,17 @@ async function onFound(myRun) {
   celebrateBurst();
   showDiscoverBanner();
   awardStar(round);
-  // the cat hops out the moment it is found: forward in front of the
-  // tree plane (catFront) and across to land beside the tree, bouncing
-  // happily while it goes. No scale — it moves (position + depth) only.
-  // The depth lift is what lets it clear the tree: a flat slide at z=0
-  // would stay hidden behind the tree plane for ~90% of the way.
+  // the cat hops out the moment it is found: it is placed beside the
+  // tree (in front of the tree plane, catFront) BEFORE the banner shows,
+  // so the cat is visible at the very instant the banner appears — no
+  // gap where the peek bits are hidden and the cat is still behind the
+  // tree. No scale — it moves (position + depth) only. The happy bounce
+  // (catHappy) gives it life while the discovery sentence plays.
   const fp = foundPos();
   hidePeek();
   catFront = true;
   catHappy = true;
-  await tweenVec2(catPos, fp.x, fp.y, 0.7); if (!alive()) return;
+  catPos.x = fp.x; catPos.y = fp.y;
   await playLine('disc'); if (!alive()) return;
   await playLine('word'); if (!alive()) return;
   burstStars();
