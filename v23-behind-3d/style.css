@@ -1,0 +1,206 @@
+/* behind-3d — same v23 art tokens as the 2D game (see ../behind/style.css).
+ * The game world is a WebGL canvas (#gl); only the UI (subtitle, stars,
+ * banner, overlays, parent panel, star bursts) is DOM, so this file keeps
+ * the DOM rules and drops the #cat / #tree / #princess positioning. */
+:root {
+  --sky: #aee3ff;
+  --sky-pale: #dff3ff;
+  --grass: #cdeec2;
+  --stage: #bfe8ff;
+  --paper: #fff8eb;
+  --paper-warm: #fff3d6;
+  --mountain: #9fb8c8;
+  --leaf: #7cb87c;
+  --path: #f2d8a7;
+  --wood: #c89b6a;
+  --pond: #6fb7e8;
+  --ink-soft: #8d7b68;
+  --ink-body: #6d5c4d;
+  --sun: #ffb300;
+  --sun-deep: #ff8f00;
+  --roof: #e85a4f;
+  --title: #e65100;
+  --cta-end: #ff7b54;
+  --cta-shadow: #d84315;
+  --keyword: #d81b60;
+  --flower: #f27aa8;
+  --skin: #ffd9b3;
+  --ink: #4a3226;
+  --shadow-ink: rgba(60, 60, 20, .25);
+  --glow: rgba(255, 190, 0, 1);
+  --glow-soft: rgba(255, 200, 60, .9);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: linear-gradient(var(--sky), var(--sky-pale) 55%, var(--grass));
+  font-family: "Baloo 2", "Comic Sans MS", "Chalkboard SE", "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#stage {
+  position: relative;
+  width: min(100vw, 177.78vh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: 0 8px 40px rgba(60, 90, 140, .35);
+}
+/* the WebGL world — fills the stage, sits under all DOM UI */
+#gl { position: absolute; inset: 0; z-index: 1; }
+#gl canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* hint arrow */
+#hintArrow {
+  position: absolute; z-index: 8;
+  left: 26%; top: 8%;
+  font-size: clamp(28px, 5vw, 56px); color: var(--sun);
+  text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(0,0,0,.25);
+  opacity: 0; pointer-events: none;
+  animation: arrowBob .8s ease-in-out infinite;
+}
+#hintArrow.show { opacity: 1; }
+@keyframes arrowBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12%); } }
+
+/* stars (kept above the celebrate overlay so earned gold stays visible) */
+#stars {
+  position: absolute; z-index: 25; top: 3%; right: 3%;
+  display: flex; gap: .4em; font-size: clamp(26px, 4.2vw, 44px); line-height: 1;
+}
+#stars .star { color: rgba(255,255,255,.85); text-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .2s ease; }
+#stars .star.earned { color: var(--sun); animation: starPop .5s cubic-bezier(.34,1.6,.5,1); }
+@keyframes starPop { 0% { transform: scale(.3) rotate(-40deg); } 70% { transform: scale(1.4) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
+
+/* parent settings corner: invisible until held; a faint ring fills over 3s */
+#parentZone {
+  position: absolute; z-index: 10; top: 0; left: 0;
+  width: clamp(56px, 8vw, 84px); height: clamp(56px, 8vw, 84px);
+  cursor: pointer; touch-action: none;
+}
+#parentZone .lpRing {
+  position: absolute; inset: 20%; border-radius: 50%;
+  background: conic-gradient(rgba(255,255,255,.95) calc(var(--p, 0) * 360deg), rgba(255,255,255,.25) 0);
+  opacity: 0; transition: opacity .2s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+#parentZone .lpRing::after { content: ''; width: 62%; height: 62%; border-radius: 50%; background: rgba(255,255,255,.9); }
+#parentZone.pressing .lpRing { opacity: 1; }
+
+/* subtitle bar — kept SHORT on purpose: the trunk's base sits behind it,
+   so a tall bar would swallow the tail-tip. Two compact lines only. */
+#subtitle {
+  position: absolute; z-index: 9; left: 50%; bottom: 1.5%;
+  transform: translateX(-50%);
+  width: min(76%, 900px); min-height: 40px;
+  background: rgba(255,255,255,.93); border-radius: 22px;
+  padding: 5px 16px 4px; text-align: center;
+  box-shadow: 0 4px 16px var(--shadow-ink);
+}
+#line-en { font-size: clamp(16px, 2.6vw, 28px); font-weight: 700; color: var(--ink); line-height: 1.2; }
+#line-en .w { opacity: .35; transition: opacity .15s ease, color .15s ease; padding: 0 .06em; border-radius: .2em; }
+#line-en .w.on { opacity: 1; color: var(--title); background: var(--paper-warm); }
+#line-en .w.kw { color: var(--keyword); }
+#line-zh { font-size: clamp(10px, 1.5vw, 15px); color: var(--ink-soft); margin-top: 1px; }
+
+/* overlays */
+#startOverlay, #celebrateOverlay {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 248, 235, .72);
+}
+.hidden { display: none !important; }
+.startCard, .celCard {
+  text-align: center; background: rgba(255,255,255,.92);
+  border-radius: 28px; padding: 22px 34px 26px;
+  box-shadow: 0 10px 30px rgba(90,60,20,.3);
+  max-width: 86%;
+}
+.startPrincess { width: clamp(110px, 20vh, 170px); margin: 0 auto; }
+.startPrincess svg { width: 100%; display: block; }
+.startTitle { font-size: clamp(26px, 4.6vw, 46px); font-weight: 800; color: var(--title); margin-top: 6px; }
+.startSub { font-size: clamp(14px, 2.2vw, 22px); color: var(--ink-soft); margin-top: 2px; }
+#startBtn, #againBtn {
+  margin-top: 16px; font-family: inherit; cursor: pointer;
+  font-size: clamp(22px, 3.6vw, 34px); font-weight: 800; color: #fff;
+  background: linear-gradient(var(--sun), var(--cta-end)); border: none; border-radius: 999px;
+  padding: .45em 1.6em; box-shadow: 0 6px 0 var(--cta-shadow), 0 10px 18px rgba(0,0,0,.25);
+}
+#startBtn:active, #againBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--cta-shadow); }
+.startNote { margin-top: 12px; font-size: clamp(12px, 1.8vw, 17px); color: var(--ink-soft); }
+
+.celStars { font-size: clamp(34px, 6vw, 58px); color: var(--sun); text-shadow: 0 3px 0 #fff, 0 5px 12px rgba(0,0,0,.2); }
+.celTitle { font-size: clamp(28px, 5vw, 48px); font-weight: 800; color: var(--title); }
+.celSub { font-size: clamp(14px, 2.2vw, 22px); color: var(--ink-body); margin-top: 2px; }
+.sticker {
+  width: clamp(120px, 22vh, 180px); margin: 14px auto 4px;
+  background: #fff; border: 5px solid var(--sun); border-radius: 50%;
+  padding: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.2);
+}
+.sticker svg { width: 100%; display: block; }
+.stickerWord { font-size: clamp(18px, 3vw, 28px); font-weight: 800; color: var(--keyword); margin-top: -6px; }
+.stickerZh { font-size: clamp(13px, 2vw, 18px); color: var(--ink-soft); }
+.celNote { margin-top: 8px; font-size: clamp(13px, 2vw, 19px); color: var(--ink-body); }
+
+/* parent panel */
+#parentPanel {
+  position: absolute; z-index: 21; top: 12%; left: 3%;
+  background: rgba(255,255,255,.96); border-radius: 18px; padding: 16px 18px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: clamp(14px, 2vw, 19px); color: var(--ink);
+  max-width: 70%;
+}
+.ppTitle { font-weight: 800; margin-bottom: 8px; color: var(--title); }
+.ppRow { margin: 8px 0; }
+.ppRow button, #ppClose {
+  font-family: inherit; font-size: 1em; cursor: pointer;
+  border: 2px solid var(--sun); background: var(--paper); border-radius: 999px; padding: .3em 1em;
+}
+#ppClose { margin-top: 8px; }
+
+/* discovery banner: the teaching sentence, held through the celebration */
+#discoverBanner {
+  position: absolute; z-index: 14; left: 50%; top: 9%;
+  transform: translate(-50%, -10px) scale(.92);
+  max-width: 92%;
+  background: rgba(255,255,255,.96); border: 4px solid var(--sun); border-radius: 28px;
+  padding: .35em 1.1em .45em; text-align: center;
+  box-shadow: 0 8px 24px rgba(90,60,20,.35);
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease, transform .3s cubic-bezier(.34,1.6,.5,1);
+}
+#discoverBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#discoverBanner .db-en { display: block; font-size: clamp(17px, 3.4vw, 38px); font-weight: 800; color: var(--ink); line-height: 1.2; }
+#discoverBanner .db-en b { color: var(--keyword); }
+#discoverBanner .db-zh { display: block; font-size: clamp(12px, 1.9vw, 20px); color: var(--ink-soft); margin-top: 2px; }
+
+/* star burst */
+#burst { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+.burstStar {
+  position: absolute; color: var(--sun); font-size: 30px;
+  text-shadow: 0 0 8px #fff, 0 2px 4px rgba(0,0,0,.2);
+  animation: burstFly .8s ease-out forwards;
+}
+@keyframes burstFly {
+  0% { transform: translate(0,0) scale(.4) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(120deg); opacity: 0; }
+}
+
+/* confetti: coloured pieces that flutter down with the star burst */
+.confetti {
+  position: absolute; width: 12px; height: 12px; border-radius: 3px;
+  animation: confettiFall 1.1s ease-in forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 300deg)); opacity: 0; }
+}
+
+/* portrait phones: keep the 16:9 stage, it letterboxes — still fully playable.
+   The subtitle shrinks to ONE compact line (Chinese hidden — the English +
+   audio carry it) so it cannot cover the trunk, where the tail-tip peeks out. */
+@media (max-aspect-ratio: 1/1) {
+  #subtitle { width: 92%; padding: 4px 12px 3px; bottom: 1%; min-height: 0; }
+  #line-en { font-size: clamp(13px, 3.4vw, 18px); }
+  #line-zh { display: none; }
+}

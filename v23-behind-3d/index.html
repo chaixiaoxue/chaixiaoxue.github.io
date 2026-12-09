@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>彩虹小岛 · behind 捉迷藏 · 3D</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage">
+  <!-- Three.js canvas goes here (the whole game world is WebGL) -->
+  <div id="gl"></div>
+
+  <div id="hintArrow">▼</div>
+
+  <div id="stars"><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span></div>
+
+  <!-- parent settings: no visible icon (a child must not tap it by accident).
+       Long-press this corner for 3 seconds; a faint ring fills while holding. -->
+  <div id="parentZone" aria-label="parent settings, long press 3 seconds"><div class="lpRing"></div></div>
+
+  <div id="subtitle">
+    <div id="line-en"></div>
+    <div id="line-zh"></div>
+  </div>
+
+  <!-- discovery banner: the teaching sentence, held on screen through the
+       whole celebration so the picture and the words match -->
+  <div id="discoverBanner"><span class="db-en">The cat is <b>behind</b> the tree!</span><span class="db-zh">小猫在树后面！</span></div>
+
+  <div id="startOverlay">
+    <div class="startCard">
+      <div class="startPrincess"><svg viewBox="0 0 200 260"><use href="#princessArt"/></svg></div>
+      <div class="startTitle">彩虹小岛 · 捉迷藏</div>
+      <div class="startSub">Rainbow Island · Hide and Seek · 3D</div>
+      <button id="startBtn">开始玩</button>
+      <div class="startNote">给 4 岁小朋友 · 今晚练 behind（后面）</div>
+    </div>
+  </div>
+
+  <div id="celebrateOverlay" class="hidden">
+    <div class="celCard">
+      <div class="celStars">★★★★</div>
+      <div class="celTitle">Great job!</div>
+      <div class="celSub">都找到啦！小猫最爱跟你玩捉迷藏</div>
+      <div class="sticker">
+        <svg viewBox="0 0 200 200"><use href="#catArt"/></svg>
+        <div class="stickerWord">behind</div>
+        <div class="stickerZh">后面</div>
+      </div>
+      <div class="celNote">贴纸 +1 · behind 收集到贴纸册啦</div>
+      <button id="againBtn">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="parentPanel" class="hidden">
+    <div class="ppTitle">家长设置</div>
+    <div class="ppRow">今晚练的词：<b>behind · 后面</b></div>
+    <div class="ppRow"><button id="voiceToggle">声音：开</button></div>
+    <div class="ppRow"><button id="replayLineBtn">重播当前句子</button></div>
+    <div class="ppRow"><button id="restartBtn">从头再玩</button></div>
+    <button id="ppClose">关闭</button>
+  </div>
+
+  <div id="burst"></div>
+</div>
+
+<!-- ======== character art (hand-drawn SVG, same as the 2D game) ========
+     The <use> references above (start card + sticker) use these symbols
+     directly. game.js ALSO rasterizes these same symbols into canvas
+     textures for the 3D planes, so the art has a single source of truth. -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="peekEarsArt" viewBox="0 0 200 70">
+  <!-- head-top dome -->
+  <path d="M28 68 A72 44 0 0 1 172 68 Z" fill="#f2994a"/>
+  <!-- left ear + pink inner -->
+  <path d="M58 42 L50 8 L92 28 Z" fill="#f2994a"/>
+  <path d="M63 36 L59 16 L82 30 Z" fill="#f7a8b8"/>
+  <!-- right ear + pink inner -->
+  <path d="M142 42 L150 8 L108 28 Z" fill="#f2994a"/>
+  <path d="M137 36 L141 16 L118 30 Z" fill="#f7a8b8"/>
+  <!-- head tuft, like the cat's -->
+  <path d="M90 40 q10 -9 20 0" stroke="#e07b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="peekTailArt" viewBox="0 0 120 120">
+  <!-- one curved tail: thick orange stroke, rounded tip, clearly tail-shaped -->
+  <path d="M28 106 C72 96 102 66 82 30" fill="none" stroke="#f2994a" stroke-width="22" stroke-linecap="round"/>
+</symbol>
+<symbol id="catArt" viewBox="0 0 200 200">
+  <!-- tail -->
+  <path d="M146 158 C176 150 186 118 166 102" fill="none" stroke="#f2994a" stroke-width="15" stroke-linecap="round"/>
+  <!-- body -->
+  <ellipse cx="100" cy="142" rx="54" ry="48" fill="#f2994a"/>
+  <ellipse cx="100" cy="150" rx="32" ry="30" fill="#fff3e0"/>
+  <path d="M76 110 q10 -8 20 0" stroke="#e07b2e" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M102 106 q10 -8 20 0" stroke="#e07b2e" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- hind paws -->
+  <ellipse cx="60" cy="182" rx="19" ry="10" fill="#f2994a"/>
+  <ellipse cx="140" cy="182" rx="19" ry="10" fill="#f2994a"/>
+  <!-- front legs -->
+  <rect x="76" y="152" width="17" height="36" rx="8" fill="#f2994a"/>
+  <rect x="107" y="152" width="17" height="36" rx="8" fill="#f2994a"/>
+  <!-- ears -->
+  <path d="M62 40 L56 10 L90 26 Z" fill="#f2994a"/>
+  <path d="M138 40 L144 10 L110 26 Z" fill="#f2994a"/>
+  <path d="M66 34 L62 16 L82 28 Z" fill="#f7a8b8"/>
+  <path d="M134 34 L138 16 L118 28 Z" fill="#f7a8b8"/>
+  <!-- head -->
+  <circle cx="100" cy="72" r="47" fill="#f2994a"/>
+  <path d="M84 30 q4 -8 8 0" stroke="#e07b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M98 28 q4 -8 8 0" stroke="#e07b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 30 q4 -8 8 0" stroke="#e07b2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="80" cy="70" r="10" fill="#fff"/>
+  <circle cx="80" cy="70" r="6" fill="#2e7d32"/>
+  <circle cx="80" cy="70" r="3" fill="#141414"/>
+  <circle cx="82.5" cy="67.5" r="1.8" fill="#fff"/>
+  <circle cx="120" cy="70" r="10" fill="#fff"/>
+  <circle cx="120" cy="70" r="6" fill="#2e7d32"/>
+  <circle cx="120" cy="70" r="3" fill="#141414"/>
+  <circle cx="122.5" cy="67.5" r="1.8" fill="#fff"/>
+  <!-- blush -->
+  <circle cx="66" cy="88" r="7" fill="#f7a8b8" opacity="0.55"/>
+  <circle cx="134" cy="88" r="7" fill="#f7a8b8" opacity="0.55"/>
+  <!-- nose + mouth -->
+  <path d="M93 84 L107 84 L100 93 Z" fill="#f06292"/>
+  <path d="M100 93 Q100 101 92 99 M100 93 Q100 101 108 99" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <path d="M56 84 L32 78 M56 92 L32 94" stroke="#c98a5a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M144 84 L168 78 M144 92 L168 94" stroke="#c98a5a" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="princessArt" viewBox="0 0 200 260">
+  <!-- braids -->
+  <path d="M62 70 C48 110 52 150 46 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M138 70 C152 110 148 150 154 180" stroke="#8d5a2b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <circle cx="46" cy="184" r="7" fill="#ff5a5a"/>
+  <circle cx="154" cy="184" r="7" fill="#ff5a5a"/>
+  <!-- back hair -->
+  <circle cx="100" cy="66" r="46" fill="#8d5a2b"/>
+  <!-- legs + shoes -->
+  <rect x="86" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <rect x="102" y="212" width="12" height="26" rx="6" fill="#ffd9b3"/>
+  <ellipse cx="90" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <ellipse cx="110" cy="242" rx="12" ry="7" fill="#ff5a8a"/>
+  <!-- rainbow dress -->
+  <clipPath id="dressClip"><path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z"/></clipPath>
+  <g clip-path="url(#dressClip)">
+    <rect x="50" y="108" width="100" height="20" fill="#ff5a5a"/>
+    <rect x="50" y="128" width="100" height="20" fill="#ff9f1c"/>
+    <rect x="50" y="148" width="100" height="20" fill="#ffd60a"/>
+    <rect x="50" y="168" width="100" height="20" fill="#4caf50"/>
+    <rect x="50" y="188" width="100" height="20" fill="#2196f3"/>
+    <rect x="50" y="208" width="100" height="18" fill="#9b5de5"/>
+  </g>
+  <path d="M72 108 L128 108 L150 214 Q100 226 50 214 Z" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/>
+  <path d="M84 108 Q100 122 116 108 L116 100 L84 100 Z" fill="#fff"/>
+  <!-- left arm (down) -->
+  <rect x="56" y="112" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(12 62 112)"/>
+  <circle cx="52" cy="166" r="8" fill="#ffd9b3"/>
+  <!-- right arm (waving) + star wand -->
+  <g>
+    <rect x="132" y="76" width="13" height="52" rx="6.5" fill="#ffd9b3" transform="rotate(-38 138 122)"/>
+    <circle cx="152" cy="72" r="8" fill="#ffd9b3"/>
+    <line x1="152" y1="72" x2="168" y2="48" stroke="#8d5a2b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M168 36 L171 44 L179 44 L173 49 L175 57 L168 52 L161 57 L163 49 L157 44 L165 44 Z" fill="#ffd60a" stroke="#ff9f1c" stroke-width="1.5"/>
+  </g>
+  <!-- face -->
+  <circle cx="100" cy="66" r="40" fill="#ffd9b3"/>
+  <!-- bangs -->
+  <path d="M62 64 Q64 26 100 24 Q136 26 138 64 Q120 46 100 46 Q80 46 62 64 Z" fill="#8d5a2b"/>
+  <!-- crown -->
+  <path d="M76 30 L82 12 L90 26 L100 8 L110 26 L118 12 L124 30 Z" fill="#ffca28" stroke="#f59e0b" stroke-width="1.5"/>
+  <circle cx="100" cy="22" r="3" fill="#ff5a5a"/>
+  <!-- eyes -->
+  <circle cx="84" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="116" cy="66" r="6" fill="#3e2723"/>
+  <circle cx="86" cy="64" r="2" fill="#fff"/>
+  <circle cx="118" cy="64" r="2" fill="#fff"/>
+  <path d="M76 58 q8 -4 14 0 M110 58 q8 -4 14 0" stroke="#3e2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- cheeks + smile -->
+  <circle cx="72" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <circle cx="128" cy="82" r="6" fill="#ff9e9e" opacity="0.6"/>
+  <path d="M90 86 Q100 94 110 86" stroke="#8d4e2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+</defs>
+</svg>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
