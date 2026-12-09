@@ -45,6 +45,30 @@ Requires internet for the Three.js CDN
 (`https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js`, r160).
 `file://` will not work (module scripts need http).
 
+## Fixes after the first cloud-browser play-test (2026-12-09)
+
+1. **Parallax was too weak** (±0.35/±0.18 moved the princess only ~1.2%
+   of the stage width — read as flat). Now ±1.2/±0.45: the princess
+   shifts ~4.1% and the tree ~3.3% against the backdrop edge-to-edge
+   (verified by the projection math). Backdrop enlarged to 22×12.4 so
+   its edges never show at full amplitude. The parallax handler is on
+   `#stage` (`pointermove`), so it works for mouse hover and touch-drag
+   and is not blocked by the canvas drag logic.
+2. **Cat vanished when found.** It used to stay hidden (peek only) until
+   praise. Now, like the 2D game, the cat hops out the moment it is
+   found: forward in front of the tree plane and across to land beside
+   the tree, bouncing happily, staying visible through the whole
+   discovery sentence. No scale — it moves (position + depth) only; the
+   depth lift is what lets it clear the tree instead of sliding
+   invisibly behind it for ~90% of the way. Depth resets in
+   `setupRound`, masked by the teleport to the next round's start spot.
+3. **Stars lost their bar after Play Again.** There is no separate
+   title-bar element in the 2D or 3D game (verified); on first load the
+   stars only looked barred because the start overlay's light background
+   sat behind them. `#stars` now has its own permanent light pill bar,
+   so the stars read identically in every phase, including after Play
+   Again. Empty stars are warm grey on the pill; earned stay gold.
+
 ## What to check (real-browser play-test — not done yet)
 
 1. Start card shows, "开始玩" enables after load, audio plays.

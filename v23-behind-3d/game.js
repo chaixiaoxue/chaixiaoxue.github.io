@@ -69,6 +69,15 @@ const py = pct => pct * WORLD_H / 100;
 const CAM_DIST = WORLD_H / (2 * Math.tan(THREE.MathUtils.degToRad(19)));
 const CAM_HOME = new THREE.Vector3(WORLD_W / 2, WORLD_H / 2, CAM_DIST);
 
+/* parallax: the camera drifts with the pointer / device tilt. Amplitude
+   ±1.2 x / ±0.45 y — the foreground (princess, tree) shifts ~4% / ~3% of
+   the stage width against the backdrop edge-to-edge, clearly visible but
+   still gentle (lerped, no motion sickness). The old ±0.35/±0.18 moved
+   the princess only ~1.2% and read as flat. The backdrop is oversized
+   (22 x 12.4) so its edges never show at full amplitude. */
+const PARALLAX_X = 1.2, PARALLAX_Y = 0.45;
+const BACKDROP_W = 22, BACKDROP_H = 12.4;
+
 /* trunk measurements from tree.png alpha — same numbers as the 2D game
    (see behind/game.js): clean trunk band rows 480-530, L 284 R 382 of
    640; peek bits sit centred on row 505, with a 52/640 gap from the trunk. */
@@ -214,6 +223,7 @@ let glowBoost = 0;          // extra glow flash from kwEffect('tree'), decays in
 let wobbleStart = 0;        // tree wobble timer (set on found)
 let hopStart = 0;           // princess hop timer
 let catHappy = false;
+let catFront = false;       // cat hops in front of the tree plane when found
 let counting = false;       // princess covers her eyes while counting
 const targetParallax = { x: 0, y: 0 };
 
@@ -329,11 +339,11 @@ async function init() {
   /* --- backdrop: scene.jpg on an oversized plane (covers camera parallax) --- */
   const bgTex = await new THREE.TextureLoader().loadAsync('images/scene.jpg');
   bgTex.colorSpace = THREE.SRGBColorSpace;
-  // cover-crop: plane aspect 20.2/11.4 = 1.77, texture aspect 1920/1280 = 1.5
-  bgTex.repeat.set(1, 1.5 / (20.2 / 11.4));
+  // cover-crop: plane aspect BACKDROP_W/BACKDROP_H, texture aspect 1920/1280 = 1.5
+  bgTex.repeat.set(1, 1.5 / (BACKDROP_W / BACKDROP_H));
   bgTex.offset.set(0, (1 - bgTex.repeat.y) / 2);
   const backdrop = new THREE.Mesh(
-    new THREE.PlaneGeometry(20.2, 11.4),
+    new THREE.PlaneGeometry(BACKDROP_W, BACKDROP_H),
     new THREE.MeshBasicMaterial({ map: bgTex })
   );
   backdrop.position.set(WORLD_W / 2, WORLD_H / 2, -2.5);
@@ -547,7 +557,7 @@ function loop(now) {
   treeMesh.position.set(treePos.x, treePos.y, TREE_Z);
   treeGlow.position.set(treePos.x, treePos.y + treePos.w / 2, TREE_Z - 0.05);
   const happyDy = catHappy ? Math.abs(Math.sin(t * 9)) * 0.3 : 0;
-  catMesh.position.set(catPos.x, catPos.y + happyDy, dragging ? CAT_Z_DRAG : CAT_Z);
+  catMesh.position.set(catPos.x, catPos.y + happyDy, (dragging || catFront) ? CAT_Z_DRAG : CAT_Z);
   catMesh.rotation.z = dragging ? -0.07 : 0;
   catGlow.position.set(catPos.x, catPos.y + CAT_W / 2, CAT_Z - 0.05);
   princessMesh.position.set(PRINCESS_X, PRINCESS_Y + hopDy, PRINCESS_Z);
@@ -825,27 +835,31 @@ function onCanvasPointerUp() {
   }
 }
 
-/* parallax: pointer drift + device tilt (both feed the same target) */
+/* parallax: pointer drift + device tilt (both feed the same target).
+   The stage listener covers mouse hover AND touch-drag (pointermove
+   fires while the finger is down); it is on #stage so it is not blocked
+   by the canvas drag logic, and it keeps firing during a cat drag too
+   (pointer capture retargets events to the canvas, which bubbles to #stage). */
 function onStagePointerMove(e) {
   const r = stage.getBoundingClientRect();
   const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
   const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-  targetParallax.x = nx * 0.35;
-  targetParallax.y = -ny * 0.18;
+  targetParallax.x = nx * PARALLAX_X;
+  targetParallax.y = -ny * PARALLAX_Y;
 }
 function onDeviceOrientation(e) {
   if (e.gamma == null || e.beta == null) return;
-  targetParallax.x = THREE.MathUtils.clamp(e.gamma / 30, -1, 1) * 0.35;
-  targetParallax.y = -THREE.MathUtils.clamp((e.beta - 45) / 30, -1, 1) * 0.18;
+  targetParallax.x = THREE.MathUtils.clamp(e.gamma / 30, -1, 1) * PARALLAX_X;
+  targetParallax.y = -THREE.MathUtils.clamp((e.beta - 45) / 30, -1, 1) * PARALLAX_Y;
 }
 
 /* ================= found / celebrate ================= */
 // The discovery moment, for EVERY round (find and drag alike): the cat
-// STAYS hidden (peek) through the whole discovery sentence + the word —
-// the picture must match the words ("The cat is behind the tree!" while
-// the cat IS behind the tree). Only when praise starts does the cat hop
-// out ("there you are!"). The star lands synchronously at the discovery
-// moment, with the ding and the burst — not seconds later at praise.
+// jumps out in front of the tree the moment it is found (like the 2D
+// game) and stays visible beside the tree through the discovery sentence
+// + the word, so the child always sees the cat they just found. The star
+// lands synchronously at the discovery moment, with the ding and the
+// burst — not seconds later at praise.
 async function onFound(myRun) {
   const alive = () => myRun === activeRun;
   phase = 'found';
@@ -856,13 +870,18 @@ async function onFound(myRun) {
   celebrateBurst();
   showDiscoverBanner();
   awardStar(round);
+  // the cat hops out the moment it is found: forward in front of the
+  // tree plane (catFront) and across to land beside the tree, bouncing
+  // happily while it goes. No scale — it moves (position + depth) only.
+  // The depth lift is what lets it clear the tree: a flat slide at z=0
+  // would stay hidden behind the tree plane for ~90% of the way.
+  const fp = foundPos();
+  hidePeek();
+  catFront = true;
+  catHappy = true;
+  await tweenVec2(catPos, fp.x, fp.y, 0.7); if (!alive()) return;
   await playLine('disc'); if (!alive()) return;
   await playLine('word'); if (!alive()) return;
-  // praise starts: the cat hops out in front of the tree, "there you are!"
-  const fp = foundPos();
-  tweenVec2(catPos, fp.x, fp.y, 0.9);
-  hidePeek();
-  catHappy = true;
   burstStars();
   await playLine('praise'); if (!alive()) return;
   catHappy = false;
@@ -883,6 +902,7 @@ function setupRound(r, instant = false) {
   setCat(cfg.catStart.left, cfg.catStart.bottom);
   hidePeek();
   catHappy = false;
+  catFront = false; // depth resets here — masked by the teleport to catStart
   counting = false;
   treeGlow.visible = false;
   catGlow.visible = false;
@@ -950,6 +970,7 @@ function beginNewRun() {
   counting = false;
   hidePeek();
   catHappy = false;
+  catFront = false;
   treeGlow.visible = false;
   catGlow.visible = false;
   dragging = false;

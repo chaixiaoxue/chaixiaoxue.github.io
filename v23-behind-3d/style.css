@@ -64,13 +64,21 @@ body {
 #hintArrow.show { opacity: 1; }
 @keyframes arrowBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12%); } }
 
-/* stars (kept above the celebrate overlay so earned gold stays visible) */
+/* stars sit in their own light pill bar at the top, so they never float
+   directly on the bright sun in the backdrop. The bar is permanent — it
+   is present in every phase, including after Play Again, when the start
+   and celebrate overlays (whose light backgrounds the stars used to sit
+   against) are both gone. Empty stars are warm grey so they read as
+   un-earned slots on the light pill; earned stars stay gold. */
 #stars {
   position: absolute; z-index: 25; top: 3%; right: 3%;
   display: flex; gap: .4em; font-size: clamp(26px, 4.2vw, 44px); line-height: 1;
+  background: rgba(255, 248, 235, .92);
+  border-radius: 999px; padding: .12em .5em;
+  box-shadow: 0 2px 8px rgba(60, 60, 20, .25);
 }
-#stars .star { color: rgba(255,255,255,.85); text-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .2s ease; }
-#stars .star.earned { color: var(--sun); animation: starPop .5s cubic-bezier(.34,1.6,.5,1); }
+#stars .star { color: #d8cbb8; text-shadow: 0 1px 2px rgba(0,0,0,.12); transition: transform .2s ease; }
+#stars .star.earned { color: var(--sun); text-shadow: 0 2px 6px rgba(0,0,0,.2); animation: starPop .5s cubic-bezier(.34,1.6,.5,1); }
 @keyframes starPop { 0% { transform: scale(.3) rotate(-40deg); } 70% { transform: scale(1.4) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
 
 /* parent settings corner: invisible until held; a faint ring fills over 3s */
